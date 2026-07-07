@@ -1,0 +1,102 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard, Users, FolderKanban, Receipt, FileSignature,
+  TrendingUp, FileText, KeyRound, PenSquare, Inbox, Settings, Shield,
+} from "lucide-react";
+
+type NavItem = { label: string; href: string; icon: string; badge?: number };
+
+const ICON_MAP: Record<string, React.ElementType> = {
+  "◆": LayoutDashboard,
+  "◉": Users,
+  "▣": FolderKanban,
+  "◈": Receipt,
+  "✎": FileSignature,
+  "◇": TrendingUp,
+  "▤": FileText,
+  "◎": KeyRound,
+  "▥": PenSquare,
+  "◌": Inbox,
+};
+
+function getIcon(item: NavItem): React.ElementType {
+  return ICON_MAP[item.icon] || Shield;
+}
+
+export default function PortalSidebar({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+  const mainItems = items.slice(0, 6);
+  const secondaryItems = items.slice(6);
+
+  return (
+    <aside className="hidden lg:flex lg:w-[280px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:border-r lg:border-[var(--line)] lg:bg-[var(--bg)]">
+      <div className="px-6 pt-6 pb-6">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-brand/15 text-brand font-serif italic text-lg">
+            E
+          </div>
+          <div>
+            <p className="text-[13px] font-semibold text-[var(--fg)] tracking-tight">Elif Studio</p>
+            <p className="text-[10px] font-mono uppercase tracking-[0.15em] text-[var(--muted)]">Admin</p>
+          </div>
+        </Link>
+      </div>
+
+      <nav className="flex-1 px-3 overflow-y-auto portal-scroll">
+        <p className="section-label mb-2">Main</p>
+        <ul className="flex flex-col gap-0.5 mb-6">
+          {mainItems.map((item) => (
+            <NavLink key={item.href} item={item} pathname={pathname} Icon={getIcon(item)} />
+          ))}
+        </ul>
+
+        {secondaryItems.length > 0 && (
+          <>
+            <p className="section-label mb-2">Content</p>
+            <ul className="flex flex-col gap-0.5">
+              {secondaryItems.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} Icon={getIcon(item)} />
+              ))}
+            </ul>
+          </>
+        )}
+      </nav>
+
+      <div className="px-3 pb-4 pt-3 border-t border-[var(--line)]">
+        <Link
+          href="/admin/settings"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-alt)] transition-all duration-200"
+        >
+          <Settings size={18} className="text-[var(--muted)]" />
+          <span>Settings</span>
+        </Link>
+      </div>
+    </aside>
+  );
+}
+
+function NavLink({ item, pathname, Icon }: { item: NavItem; pathname: string; Icon: React.ElementType }) {
+  const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
+
+  return (
+    <li>
+      <Link
+        href={item.href}
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-200 group ${
+          active ? "bg-[var(--bg-alt)] text-[var(--fg)]" : "text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-alt)]"
+        }`}
+      >
+        <Icon size={18} className={active ? "text-[var(--accent)]" : "text-[var(--muted)]"} />
+        <span className="flex-1">{item.label}</span>
+        {item.badge !== undefined && item.badge > 0 && (
+          <span className="text-[9px] font-mono bg-[var(--accent)] text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+            {item.badge}
+          </span>
+        )}
+      </Link>
+    </li>
+  );
+}

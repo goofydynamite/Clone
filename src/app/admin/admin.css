@@ -1,0 +1,260 @@
+/* Admin dashboard design system — scoped to .admin-shell so it never leaks
+   into (or clashes with) the marketing site's globals.css tokens. Ported
+   from the original elif-studio-backup Portal Design System. */
+
+.admin-shell {
+  --bg: #000000;
+  --bg-alt: #0a0a0a;
+  --fg: #ffffff;
+  --muted: #888888;
+  --line: rgba(255, 255, 255, 0.1);
+  --accent: #7c3aed;
+  --accent-soft: rgba(124, 58, 237, 0.12);
+  --accent-glow: rgba(124, 58, 237, 0.15);
+
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+}
+
+.admin-shell .glass-card {
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  transition: border-color 0.25s;
+}
+
+.admin-shell .glass-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.admin-shell .glass-input {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--fg);
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+  width: 100%;
+}
+
+.admin-shell .glass-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.12);
+}
+
+.admin-shell .glass-input::placeholder {
+  color: var(--muted);
+}
+
+.admin-shell .btn-accent {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 24px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  line-height: 1;
+}
+
+.admin-shell .btn-accent:hover {
+  opacity: 0.85;
+}
+
+.admin-shell .btn-accent:active {
+  transform: scale(0.98);
+}
+
+.admin-shell .btn-accent:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-shell .btn-glass {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 24px;
+  color: var(--fg);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  line-height: 1;
+}
+
+.admin-shell .btn-glass:hover {
+  background: var(--bg-alt);
+  border-color: var(--muted);
+}
+
+.admin-shell .avatar-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-weight: 600;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.admin-shell .avatar-sm { width: 28px; height: 28px; font-size: 10px; border-radius: 8px; }
+.admin-shell .avatar-md { width: 36px; height: 36px; font-size: 12px; }
+.admin-shell .avatar-lg { width: 48px; height: 48px; font-size: 16px; border-radius: 12px; }
+
+.admin-shell .section-label {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #555555;
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+
+.admin-shell .eyebrow {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.admin-shell .ui-label {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+@keyframes admin-status-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.5; }
+}
+
+.admin-shell .status-dot-pulse {
+  animation: admin-status-pulse 2s ease-in-out infinite;
+}
+
+.admin-shell .portal-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.admin-shell .portal-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-shell .portal-scroll::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  opacity: 0.3;
+  border-radius: 4px;
+}
+
+.admin-shell .portal-scroll::-webkit-scrollbar-thumb:hover {
+  opacity: 0.5;
+}
+
+@keyframes admin-skeleton-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+.admin-shell .skeleton {
+  background: linear-gradient(90deg, var(--bg-alt) 25%, var(--line) 50%, var(--bg-alt) 75%);
+  background-size: 200% 100%;
+  animation: admin-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+.admin-shell .progress-track {
+  height: 3px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.admin-shell .progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.6s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.admin-shell .progress-fill-success { background: #22c55e; }
+.admin-shell .progress-fill-warning { background: #eab308; }
+.admin-shell .progress-fill-danger { background: #ef4444; }
+
+.admin-shell .pill-tab {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  white-space: nowrap;
+  position: relative;
+  z-index: 1;
+  background: none;
+  border: none;
+}
+
+.admin-shell .pill-tab-active {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--fg);
+}
+
+.admin-shell .pill-tab-inactive {
+  color: var(--muted);
+}
+
+.admin-shell .pill-tab-inactive:hover {
+  color: var(--fg);
+  background: var(--bg-alt);
+}
+
+.admin-shell .glass-select {
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--fg);
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+  width: 100%;
+  appearance: none;
+}
+
+.admin-shell .glass-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.12);
+}
+
+.admin-shell .btn-danger {
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: 10px;
+  padding: 12px 24px;
+  color: #ef4444;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s;
+  line-height: 1;
+}
+
+.admin-shell .btn-danger:hover {
+  background: rgba(239, 68, 68, 0.06);
+}
