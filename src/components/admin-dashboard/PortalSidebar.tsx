@@ -32,10 +32,10 @@ export default function PortalSidebar({ items }: { items: NavItem[] }) {
   const secondaryItems = items.slice(6);
 
   return (
-    <aside className="hidden lg:flex lg:w-[280px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:border-r lg:border-[var(--line)] lg:bg-[var(--bg)]">
+    <aside className="hidden lg:flex lg:w-[280px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:border-r lg:border-[var(--line)] lg:bg-[var(--bg)]/70 lg:backdrop-blur-2xl">
       <div className="px-6 pt-6 pb-6">
         <Link href="/" className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-brand/15 text-brand font-serif italic text-lg">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-br from-brand/25 to-[#0075ff]/15 text-brand font-serif italic text-lg">
             E
           </div>
           <div>
@@ -86,7 +86,9 @@ function NavLink({ item, pathname, Icon }: { item: NavItem; pathname: string; Ic
       <Link
         href={item.href}
         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-200 group ${
-          active ? "bg-[var(--bg-alt)] text-[var(--fg)]" : "text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-alt)]"
+          active
+            ? "bg-gradient-to-r from-brand/15 to-transparent text-[var(--fg)] border border-brand/20"
+            : "text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-alt)] border border-transparent"
         }`}
       >
         <Icon size={18} className={active ? "text-[var(--accent)]" : "text-[var(--muted)]"} />

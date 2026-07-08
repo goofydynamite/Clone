@@ -22,7 +22,7 @@ export default function PortalHeader({ userName, navItems }: PortalHeaderProps) 
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 h-16 border-b border-[var(--line)] bg-[var(--bg)]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 h-16 border-b border-[var(--line)] bg-[var(--bg)]/70 backdrop-blur-2xl">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMenuOpen(true)}

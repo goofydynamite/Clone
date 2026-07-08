@@ -3,24 +3,45 @@
    from the original elif-studio-backup Portal Design System. */
 
 .admin-shell {
-  --bg: #000000;
+  --bg: #030509;
   --bg-alt: #0a0a0a;
   --fg: #ffffff;
   --muted: #888888;
   --line: rgba(255, 255, 255, 0.1);
   --accent: #7c3aed;
+  --accent-2: #9f6fff;
   --accent-soft: rgba(124, 58, 237, 0.12);
   --accent-glow: rgba(124, 58, 237, 0.15);
+  --glass-grad: linear-gradient(127deg, rgba(20, 10, 45, 0.75) 19%, rgba(10, 8, 30, 0.55) 77%);
 
+  position: relative;
   background: var(--bg);
   color: var(--fg);
   min-height: 100vh;
+  isolation: isolate;
+}
+
+/* Ambient purple/blue glow blobs — the "something behind" that the glass
+   surfaces below blur against. Fixed so they don't scroll with content. */
+.admin-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(560px circle at 8% 0%, rgba(124, 58, 237, 0.16), transparent 60%),
+    radial-gradient(480px circle at 100% 20%, rgba(0, 117, 255, 0.1), transparent 60%),
+    radial-gradient(600px circle at 50% 100%, rgba(124, 58, 237, 0.08), transparent 60%);
 }
 
 .admin-shell .glass-card {
-  background: var(--bg-alt);
+  background: var(--glass-grad);
+  backdrop-filter: blur(40px) saturate(140%);
+  -webkit-backdrop-filter: blur(40px) saturate(140%);
   border: 1px solid var(--line);
   border-radius: 16px;
+  box-shadow: 0 20px 27px 0 rgba(0, 0, 0, 0.2);
   transition: border-color 0.25s;
 }
 
@@ -50,7 +71,7 @@
 }
 
 .admin-shell .btn-accent {
-  background: var(--accent);
+  background: linear-gradient(98deg, var(--accent), var(--accent-2));
   color: white;
   border: none;
   border-radius: 10px;
