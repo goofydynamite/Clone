@@ -4,6 +4,7 @@ import { ServicesSection } from "@/components/ServicesSection";
 import { AboutStats } from "@/components/AboutStats";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { ProcessSection } from "@/components/ProcessSection";
+import { GlobeSection } from "@/components/GlobeSection";
 
 export default function Home() {
   return (
@@ -14,6 +15,7 @@ export default function Home() {
       <AboutStats />
       <ProjectsShowcase />
       <ProcessSection />
+      <GlobeSection />
     </main>
   );
 }
