@@ -14,6 +14,9 @@ const ADMIN_NAV = [
   { label: "Email", href: "/admin/email", icon: "◎" },
   { label: "Documents", href: "/admin/documents", icon: "▥" },
   { label: "Credentials", href: "/admin/credentials", icon: "◌" },
+  { label: "Blog", href: "/admin/posts", icon: "❖" },
+  { label: "Submissions", href: "/admin/submissions", icon: "✦" },
+  { label: "Settings", href: "/admin/settings", icon: "⚙" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

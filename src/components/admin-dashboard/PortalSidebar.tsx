@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Users, FolderKanban, Receipt, FileSignature,
   TrendingUp, FileText, KeyRound, PenSquare, Inbox, Settings, Shield,
-  HelpCircle,
+  HelpCircle, Newspaper, MessageSquare,
 } from "lucide-react";
 
 type NavItem = { label: string; href: string; icon: string; badge?: number };
@@ -21,6 +21,9 @@ const ICON_MAP: Record<string, React.ElementType> = {
   "◎": KeyRound,
   "▥": PenSquare,
   "◌": Inbox,
+  "❖": Newspaper,
+  "✦": MessageSquare,
+  "⚙": Settings,
 };
 
 function getIcon(item: NavItem): React.ElementType {
