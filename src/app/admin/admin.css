@@ -37,8 +37,8 @@
 
 .admin-shell .glass-card {
   background: var(--glass-grad);
-  backdrop-filter: blur(40px) saturate(140%);
-  -webkit-backdrop-filter: blur(40px) saturate(140%);
+  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: 0 20px 27px 0 rgba(0, 0, 0, 0.2);
