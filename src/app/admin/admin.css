@@ -8,11 +8,11 @@
   --fg: #ffffff;
   --muted: #888888;
   --line: rgba(255, 255, 255, 0.1);
-  --accent: #7c3aed;
-  --accent-2: #9f6fff;
-  --accent-soft: rgba(124, 58, 237, 0.12);
-  --accent-glow: rgba(124, 58, 237, 0.15);
-  --glass-grad: linear-gradient(127deg, rgba(20, 10, 45, 0.75) 19%, rgba(10, 8, 30, 0.55) 77%);
+  --accent: #0075ff;
+  --accent-2: #2cd9ff;
+  --accent-soft: rgba(0, 117, 255, 0.12);
+  --accent-glow: rgba(0, 117, 255, 0.18);
+  --glass-grad: linear-gradient(127deg, rgba(6, 15, 40, 0.75) 19%, rgba(4, 12, 35, 0.55) 77%);
 
   position: relative;
   background: var(--bg);
@@ -21,7 +21,7 @@
   isolation: isolate;
 }
 
-/* Ambient purple/blue glow blobs — the "something behind" that the glass
+/* Ambient blue glow blobs — the "something behind" that the glass
    surfaces below blur against. Fixed so they don't scroll with content. */
 .admin-shell::before {
   content: "";
@@ -30,9 +30,9 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(560px circle at 8% 0%, rgba(124, 58, 237, 0.16), transparent 60%),
-    radial-gradient(480px circle at 100% 20%, rgba(0, 117, 255, 0.1), transparent 60%),
-    radial-gradient(600px circle at 50% 100%, rgba(124, 58, 237, 0.08), transparent 60%);
+    radial-gradient(560px circle at 8% 0%, rgba(0, 117, 255, 0.18), transparent 60%),
+    radial-gradient(480px circle at 100% 20%, rgba(44, 217, 255, 0.12), transparent 60%),
+    radial-gradient(600px circle at 50% 100%, rgba(0, 117, 255, 0.1), transparent 60%);
 }
 
 .admin-shell .glass-card {

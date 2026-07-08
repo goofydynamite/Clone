@@ -35,7 +35,7 @@ export default function PortalSidebar({ items }: { items: NavItem[] }) {
     <aside className="hidden lg:flex lg:w-[280px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:border-r lg:border-[var(--line)] lg:bg-[var(--bg)]/70 lg:backdrop-blur-2xl">
       <div className="px-6 pt-6 pb-6">
         <Link href="/" className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-br from-brand/25 to-[#0075ff]/15 text-brand font-serif italic text-lg">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent)]/25 to-[var(--accent-2)]/15 text-[var(--accent)] font-serif italic text-lg">
             E
           </div>
           <div>
@@ -87,7 +87,7 @@ function NavLink({ item, pathname, Icon }: { item: NavItem; pathname: string; Ic
         href={item.href}
         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-200 group ${
           active
-            ? "bg-gradient-to-r from-brand/15 to-transparent text-[var(--fg)] border border-brand/20"
+            ? "bg-gradient-to-r from-[var(--accent)]/15 to-transparent text-[var(--fg)] border border-[var(--accent)]/20"
             : "text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-alt)] border border-transparent"
         }`}
       >
