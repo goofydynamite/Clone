@@ -3,9 +3,10 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  TrendingUp, TrendingDown, Users, FolderKanban, Inbox, AlertTriangle,
-  Receipt, MessageSquare, Ticket, ArrowUpRight, CheckCircle2,
+  Users, FolderKanban, AlertTriangle,
+  Receipt, MessageSquare, Ticket, CheckCircle2,
   Circle, Rocket, Search, Palette, Code, CheckCircle, Trophy,
+  IndianRupee, Clock,
 } from "lucide-react";
 
 import GlassCard from "@/components/admin-dashboard/GlassCard";
@@ -13,6 +14,10 @@ import SmartReminders from "@/components/admin-dashboard/SmartReminders";
 import WelcomeCard from "@/components/admin-dashboard/WelcomeCard";
 import RevenueAreaChart from "@/components/admin-dashboard/RevenueAreaChart";
 import InvoiceBarChart from "@/components/admin-dashboard/InvoiceBarChart";
+import StatIconCard from "@/components/admin-dashboard/StatIconCard";
+import SatisfactionGauge from "@/components/admin-dashboard/SatisfactionGauge";
+import ClientOverviewCard from "@/components/admin-dashboard/ClientOverviewCard";
+import MiniStatRow from "@/components/admin-dashboard/MiniStatRow";
 import { formatINR } from "@/lib/format";
 
 const PHASE_ORDER = ["kickoff", "research", "design", "development", "review", "launched"];
@@ -110,6 +115,13 @@ export default function AdminDashboard() {
 
   const now = Date.now();
 
+  const healthyClients = data.clients.filter((c) => c.health === "green" || c.health === "blue").length;
+  const projectHealthPercent = data.clientCount > 0 ? Math.round((healthyClients / data.clientCount) * 100) : 0;
+  const activeClients = data.clients.filter((c) => c.active).length;
+  const overdueClients = data.clients.filter((c) => c.health === "red").length;
+  const collectibleTotal = data.totalRevenue + data.pendingAmount + data.overdueAmount;
+  const collectionRate = collectibleTotal > 0 ? Math.round((data.totalRevenue / collectibleTotal) * 100) : 0;
+
   return (
     <div className="max-w-[1400px]">
       <div className="flex items-center justify-between mb-8">
@@ -126,71 +138,28 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-        <div className="lg:col-span-2 glass-card p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-[var(--muted)] mb-2">Total Revenue</p>
-              <p className="text-4xl font-bold text-[var(--fg)] tracking-tight">{formatINR(data.totalRevenue)}</p>
-            </div>
-            <div className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-mono ${revenueChange >= 0 ? "bg-green-500/10 text-green-400" : "bg-red-500/10 text-red-400"}`}>
-              {revenueChange >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-              {revenueChange >= 0 ? "+" : ""}{revenueChange}%
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[var(--line)]">
-            <div>
-              <p className="text-[9px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">This Month</p>
-              <p className="text-lg font-semibold text-[var(--fg)]">{formatINR(data.thisMonthRevenue)}</p>
-            </div>
-            <div>
-              <p className="text-[9px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">Pending</p>
-              <p className="text-lg font-semibold text-amber-400">{formatINR(data.pendingAmount)}</p>
-              <p className="text-[10px] text-[var(--muted)]">{data.pendingCount} invoice{data.pendingCount !== 1 ? "s" : ""}</p>
-            </div>
-            <div>
-              <p className="text-[9px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">Overdue</p>
-              <p className="text-lg font-semibold text-red-400">{formatINR(data.overdueAmount)}</p>
-              <p className="text-[10px] text-[var(--muted)]">{data.overdueCount} invoice{data.overdueCount !== 1 ? "s" : ""}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="glass-card p-6 flex flex-col justify-between">
-          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-[var(--muted)] mb-4">Snapshot</p>
-          <div className="space-y-4 flex-1">
-            <SnapshotRow icon={Users} label="Clients" value={data.clientCount} href="/admin/clients" />
-            <SnapshotRow icon={FolderKanban} label="Projects" value={data.projectCount} href="/admin/projects" />
-            <SnapshotRow icon={Ticket} label="Open Tickets" value={data.openTickets} href="/admin/tickets" accent={data.openTickets > 0} />
-            <SnapshotRow icon={MessageSquare} label="Unread Messages" value={data.unreadMessages} href="/admin/projects" accent={data.unreadMessages > 0} />
-            <SnapshotRow icon={Inbox} label="Submissions" value={data.unreadSubmissions} href="/admin/submissions" accent={data.unreadSubmissions > 0} suffix={`/ ${data.submissionCount}`} />
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <StatIconCard
+          label="Total Revenue" value={formatINR(data.totalRevenue)} icon={IndianRupee}
+          change={`${revenueChange >= 0 ? "+" : ""}${revenueChange}%`} changePositive={revenueChange >= 0}
+        />
+        <StatIconCard label="Total Clients" value={String(data.clientCount)} icon={Users} />
+        <StatIconCard label="Active Projects" value={String(data.projectCount)} icon={FolderKanban} />
+        <StatIconCard
+          label="Pending" value={formatINR(data.pendingAmount)} icon={Clock}
+          change={`${data.pendingCount} inv.`} changePositive={data.pendingCount === 0}
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+        <div className="lg:col-span-5">
           <WelcomeCard name={data.adminName || "Admin"} />
         </div>
-        <div className="glass-card p-6 flex flex-col h-[340px]">
-          <p className="text-[15px] font-semibold text-[var(--fg)] mb-1">This Month</p>
-          <p className="text-[11px] text-[var(--muted)] mb-6">Snapshot of recent activity</p>
-          <div className="flex-1 flex flex-col justify-center gap-5">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] text-[var(--muted)]">New clients</span>
-              <span className="text-xl font-bold text-[var(--fg)]">{data.clientCount}</span>
-            </div>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${Math.min(100, data.clientCount * 10)}%` }} />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] text-[var(--muted)]">Active projects</span>
-              <span className="text-xl font-bold text-[var(--fg)]">{data.projectCount}</span>
-            </div>
-            <div className="progress-track">
-              <div className="progress-fill progress-fill-success" style={{ width: `${Math.min(100, data.projectCount * 10)}%` }} />
-            </div>
-          </div>
+        <div className="lg:col-span-3">
+          <SatisfactionGauge label="Project Health" sublabel="Clients without overdue invoices" percent={projectHealthPercent} />
+        </div>
+        <div className="lg:col-span-4">
+          <ClientOverviewCard activeClients={activeClients} overdueClients={overdueClients} collectionRate={collectionRate} />
         </div>
       </div>
 
@@ -209,6 +178,14 @@ export default function AdminDashboard() {
           <p className="text-[15px] font-semibold text-[var(--fg)] mb-1">Invoices Issued</p>
           <p className="text-[12px] text-[var(--muted)] mb-4">last 9 months</p>
           <InvoiceBarChart data={data.invoiceTrend} />
+          <MiniStatRow
+            stats={[
+              { label: "Clients", value: String(data.clientCount), icon: Users },
+              { label: "Projects", value: String(data.projectCount), icon: FolderKanban },
+              { label: "Tickets", value: String(data.openTickets), icon: Ticket },
+              { label: "Messages", value: String(data.unreadMessages), icon: MessageSquare },
+            ]}
+          />
         </div>
       </div>
 
@@ -367,23 +344,6 @@ export default function AdminDashboard() {
   );
 }
 
-function SnapshotRow({ icon: Icon, label, value, href, accent, suffix }: {
-  icon: React.ElementType; label: string; value: number; href: string; accent?: boolean; suffix?: string;
-}) {
-  return (
-    <Link href={href} className="flex items-center justify-between group">
-      <div className="flex items-center gap-2.5">
-        <Icon size={14} className="text-[var(--muted)] group-hover:text-[var(--accent)] transition-colors" />
-        <span className="text-[12px] text-[var(--muted)] group-hover:text-[var(--fg)] transition-colors">{label}</span>
-      </div>
-      <div className="flex items-center gap-1">
-        <span className={`text-[14px] font-mono font-semibold ${accent ? "text-[var(--accent)]" : "text-[var(--fg)]"}`}>{value}</span>
-        {suffix && <span className="text-[11px] text-[var(--muted)]">{suffix}</span>}
-        <ArrowUpRight size={12} className="text-[var(--muted)] opacity-0 group-hover:opacity-100 transition-opacity" />
-      </div>
-    </Link>
-  );
-}
 
 function HealthDot({ health }: { health: string }) {
   const colors: Record<string, string> = {

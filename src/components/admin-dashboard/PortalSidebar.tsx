@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Users, FolderKanban, Receipt, FileSignature,
   TrendingUp, FileText, KeyRound, PenSquare, Inbox, Settings, Shield,
+  HelpCircle,
 } from "lucide-react";
 
 type NavItem = { label: string; href: string; icon: string; badge?: number };
@@ -65,7 +66,16 @@ export default function PortalSidebar({ items }: { items: NavItem[] }) {
         )}
       </nav>
 
-      <div className="px-3 pb-4 pt-3 border-t border-[var(--line)]">
+      <div className="px-3 pb-4 pt-3 border-t border-[var(--line)] flex flex-col gap-3">
+        <a
+          href="mailto:elifstudioindia@gmail.com"
+          className="rounded-2xl p-4 bg-gradient-to-br from-[var(--accent)]/25 to-[var(--accent-2)]/10 border border-[var(--accent)]/20 flex flex-col gap-2"
+        >
+          <HelpCircle size={18} className="text-[var(--accent)]" />
+          <p className="text-[12px] font-semibold text-[var(--fg)]">Need help?</p>
+          <p className="text-[10px] text-[var(--muted)] leading-relaxed">Reach out to the team anytime.</p>
+        </a>
+
         <Link
           href="/admin/settings"
           className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-alt)] transition-all duration-200"
