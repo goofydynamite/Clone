@@ -10,6 +10,7 @@ import {
 
 import GlassCard from "@/components/admin-dashboard/GlassCard";
 import SmartReminders from "@/components/admin-dashboard/SmartReminders";
+import WelcomeCard from "@/components/admin-dashboard/WelcomeCard";
 import { formatINR } from "@/lib/format";
 
 const PHASE_ORDER = ["kickoff", "research", "design", "development", "review", "launched"];
@@ -23,6 +24,7 @@ const PHASE_LABELS: Record<string, string> = {
 };
 
 type DashboardData = {
+  adminName: string | null;
   totalRevenue: number;
   thisMonthRevenue: number;
   lastMonthRevenue: number;
@@ -158,6 +160,32 @@ export default function AdminDashboard() {
             <SnapshotRow icon={Ticket} label="Open Tickets" value={data.openTickets} href="/admin/tickets" accent={data.openTickets > 0} />
             <SnapshotRow icon={MessageSquare} label="Unread Messages" value={data.unreadMessages} href="/admin/projects" accent={data.unreadMessages > 0} />
             <SnapshotRow icon={Inbox} label="Submissions" value={data.unreadSubmissions} href="/admin/submissions" accent={data.unreadSubmissions > 0} suffix={`/ ${data.submissionCount}`} />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div className="lg:col-span-2">
+          <WelcomeCard name={data.adminName || "Admin"} />
+        </div>
+        <div className="glass-card p-6 flex flex-col h-[340px]">
+          <p className="text-[15px] font-semibold text-[var(--fg)] mb-1">This Month</p>
+          <p className="text-[11px] text-[var(--muted)] mb-6">Snapshot of recent activity</p>
+          <div className="flex-1 flex flex-col justify-center gap-5">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] text-[var(--muted)]">New clients</span>
+              <span className="text-xl font-bold text-[var(--fg)]">{data.clientCount}</span>
+            </div>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${Math.min(100, data.clientCount * 10)}%` }} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] text-[var(--muted)]">Active projects</span>
+              <span className="text-xl font-bold text-[var(--fg)]">{data.projectCount}</span>
+            </div>
+            <div className="progress-track">
+              <div className="progress-fill progress-fill-success" style={{ width: `${Math.min(100, data.projectCount * 10)}%` }} />
+            </div>
           </div>
         </div>
       </div>
