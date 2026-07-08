@@ -25,6 +25,7 @@ export async function GET() {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString();
+    const trendStart = new Date(now.getFullYear(), now.getMonth() - 8, 1).toISOString();
 
     const [
       clientsRes, projectsRes, submissionsRes, unreadRes,
@@ -34,6 +35,7 @@ export async function GET() {
       expiringContractsRes, clientActivityRes,
       ticketsOpenRes, messagesUnreadRes,
       recentPaymentsRes,
+      revenueTrendRes, invoiceTrendRes,
     ] = await Promise.all([
       admin.from("profiles").select("id, full_name, company, is_active, created_at").eq("role", "client").eq("owner_id", ownerId),
       admin.from("projects").select("id").eq("owner_id", ownerId),
@@ -63,6 +65,8 @@ export async function GET() {
       admin.from("tickets").select("id, subject, priority, created_at, profiles:client_id(full_name)").eq("owner_id", ownerId).in("status", ["open", "in_progress"]).order("created_at", { ascending: false }),
       admin.from("messages").select("id", { count: "exact", head: true }).eq("read", false),
       admin.from("invoices").select("id, invoice_number, total, paid_at, profiles:client_id(full_name)").eq("status", "paid").eq("owner_id", ownerId).order("paid_at", { ascending: false }).limit(5),
+      admin.from("invoices").select("total, paid_at").eq("status", "paid").eq("owner_id", ownerId).gte("paid_at", trendStart),
+      admin.from("invoices").select("created_at").eq("owner_id", ownerId).gte("created_at", trendStart),
     ]);
 
     const totalRevenue = (allPaidRes.data || []).reduce((s, i) => s + Number(i.total), 0);
@@ -91,8 +95,34 @@ export async function GET() {
       };
     });
 
+    // Build a 9-month trend: revenue collected and invoices issued, bucketed by month.
+    const monthKeys: string[] = [];
+    const monthLabels: string[] = [];
+    for (let i = 8; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      monthKeys.push(`${d.getFullYear()}-${d.getMonth()}`);
+      monthLabels.push(d.toLocaleDateString("en-IN", { month: "short" }));
+    }
+    const revenueByMonth = new Map(monthKeys.map((k) => [k, 0]));
+    for (const inv of revenueTrendRes.data || []) {
+      if (!inv.paid_at) continue;
+      const d = new Date(inv.paid_at);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (revenueByMonth.has(key)) revenueByMonth.set(key, (revenueByMonth.get(key) || 0) + Number(inv.total));
+    }
+    const invoicesByMonth = new Map(monthKeys.map((k) => [k, 0]));
+    for (const inv of invoiceTrendRes.data || []) {
+      const d = new Date(inv.created_at);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (invoicesByMonth.has(key)) invoicesByMonth.set(key, (invoicesByMonth.get(key) || 0) + 1);
+    }
+    const revenueTrend = monthKeys.map((k, i) => ({ label: monthLabels[i], value: revenueByMonth.get(k) || 0 }));
+    const invoiceTrend = monthKeys.map((k, i) => ({ label: monthLabels[i], value: invoicesByMonth.get(k) || 0 }));
+
     const resp = NextResponse.json({
       adminName: profile?.full_name || null,
+      revenueTrend,
+      invoiceTrend,
       totalRevenue,
       thisMonthRevenue,
       lastMonthRevenue,

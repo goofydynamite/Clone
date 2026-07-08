@@ -11,6 +11,8 @@ import {
 import GlassCard from "@/components/admin-dashboard/GlassCard";
 import SmartReminders from "@/components/admin-dashboard/SmartReminders";
 import WelcomeCard from "@/components/admin-dashboard/WelcomeCard";
+import RevenueAreaChart from "@/components/admin-dashboard/RevenueAreaChart";
+import InvoiceBarChart from "@/components/admin-dashboard/InvoiceBarChart";
 import { formatINR } from "@/lib/format";
 
 const PHASE_ORDER = ["kickoff", "research", "design", "development", "review", "launched"];
@@ -25,6 +27,8 @@ const PHASE_LABELS: Record<string, string> = {
 
 type DashboardData = {
   adminName: string | null;
+  revenueTrend: Array<{ label: string; value: number }>;
+  invoiceTrend: Array<{ label: string; value: number }>;
   totalRevenue: number;
   thisMonthRevenue: number;
   lastMonthRevenue: number;
@@ -187,6 +191,24 @@ export default function AdminDashboard() {
               <div className="progress-fill progress-fill-success" style={{ width: `${Math.min(100, data.projectCount * 10)}%` }} />
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div className="lg:col-span-2 glass-card p-6">
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-[15px] font-semibold text-[var(--fg)]">Sales overview</p>
+          </div>
+          <p className="text-[12px] text-green-400 mb-4">
+            {data.revenueTrend.length >= 2 && data.revenueTrend[data.revenueTrend.length - 1].value >= data.revenueTrend[data.revenueTrend.length - 2].value ? "▲" : "▼"} revenue collected, last 9 months
+          </p>
+          <RevenueAreaChart data={data.revenueTrend} />
+        </div>
+
+        <div className="glass-card p-6">
+          <p className="text-[15px] font-semibold text-[var(--fg)] mb-1">Invoices Issued</p>
+          <p className="text-[12px] text-[var(--muted)] mb-4">last 9 months</p>
+          <InvoiceBarChart data={data.invoiceTrend} />
         </div>
       </div>
 
