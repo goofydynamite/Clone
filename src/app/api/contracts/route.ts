@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { sendTelegramAlert } from "@/lib/telegram";
+import { sendContractEmail } from "@/lib/email";
 
 // CREATE contract
 export async function POST(request: Request) {
@@ -148,11 +149,12 @@ export async function PATCH(request: Request) {
 
     await admin.from("contracts").update({ status: "sent", sent_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", id);
 
-    // TODO: wire up the "contract sent" email once a sendContractEmail() helper
-    // exists in src/lib/email.ts (mirroring the sendInvoiceEmail pattern). The
-    // backup used sendContractEmail() gated by an email-automations toggle
-    // (src/lib/email-automations.ts) that does not exist in this repo yet --
-    // skipping the send rather than importing something that is not there.
+    const clientProfileData = contract.profiles;
+    const clientName = (Array.isArray(clientProfileData) ? clientProfileData[0]?.full_name : clientProfileData?.full_name) || "Client";
+    const contractUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://elifstudio.in"}/portal/contracts/${id}`;
+    sendContractEmail(clientUser.email, clientName, contract.title, contractUrl).catch((err) =>
+      console.error("Contract-sent email failed:", err)
+    );
 
     await admin.from("activity_log").insert({
       user_id: user.id, action: "contract_sent", entity_type: "contract", entity_id: id,

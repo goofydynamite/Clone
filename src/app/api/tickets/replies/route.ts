@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
+import { sendTicketReplyEmail } from "@/lib/email";
 
 // GET — list replies for a ticket
 export async function GET(request: Request) {
@@ -58,14 +59,36 @@ export async function POST(request: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     // Update ticket updated_at
-    await admin.from("tickets").update({ updated_at: new Date().toISOString() }).eq("id", ticket_id);
+    const { data: ticket } = await admin
+      .from("tickets")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", ticket_id)
+      .select("subject, client_id, owner_id")
+      .single();
 
-    // NOTE: the backup emailed the other party here (sendTicketReplyEmail via
-    // @/lib/email + @/lib/email-automations, isAutomationEnabled("ticket_reply")).
-    // That email helper and the automations-toggle table don't exist in this
-    // project yet, so the send is intentionally skipped — see the same
-    // omission (and rationale) in src/app/api/tickets/route.ts and
-    // src/app/api/clients/create/route.ts.
+    // Email the other party: if the sender is the client, notify the admin
+    // (owner_id); if the sender is the admin, notify the client.
+    if (ticket) {
+      const senderRole = data.profiles && !Array.isArray(data.profiles) ? data.profiles.role : undefined;
+      const recipientId = senderRole === "admin" ? ticket.client_id : ticket.owner_id;
+      const senderLabel = (data.profiles && !Array.isArray(data.profiles) ? data.profiles.full_name : null) || "Elif Studio";
+      if (recipientId) {
+        const { data: { user: recipientUser } } = await admin.auth.admin.getUserById(recipientId);
+        const { data: recipientProfile } = await admin.from("profiles").select("full_name").eq("id", recipientId).single();
+        if (recipientUser?.email) {
+          const isRecipientAdmin = recipientId === ticket.owner_id;
+          const ticketUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://elifstudio.in"}${isRecipientAdmin ? "/admin/tickets/" + ticket_id : "/portal/tickets/" + ticket_id}`;
+          sendTicketReplyEmail(
+            recipientUser.email,
+            recipientProfile?.full_name || "there",
+            ticket.subject,
+            body,
+            senderLabel,
+            ticketUrl
+          ).catch((err) => console.error("Ticket-reply email failed:", err));
+        }
+      }
+    }
 
     return NextResponse.json({ reply: data });
   } catch (err) {

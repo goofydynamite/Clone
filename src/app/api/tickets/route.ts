@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
+import { sendTicketCreatedEmail, sendTicketStatusEmail } from "@/lib/email";
 
 // GET — list tickets (admin sees all tickets they own, client sees own)
 export async function GET() {
@@ -73,13 +74,17 @@ export async function POST(request: Request) {
       metadata: { subject, category, priority: priority || "normal" },
     });
 
-    // NOTE: the backup sent an email to the admin here via @/lib/email +
-    // @/lib/email-automations (isAutomationEnabled("ticket_created")). Neither
-    // sendTicketCreatedEmail nor the email-automations toggle table exist in
-    // this project yet (this repo's @/lib/email.ts only ports sendInvoiceEmail
-    // so far — see its header comment), so that email send is intentionally
-    // skipped here, matching the same omission already made in
-    // src/app/api/clients/create/route.ts for the welcome email.
+    // Email the admin who owns this ticket (skipped if the ticket has no
+    // owner_id, e.g. an admin created it for themselves).
+    if (ticketOwnerId) {
+      const { data: { user: ownerUser } } = await admin.auth.admin.getUserById(ticketOwnerId);
+      if (ownerUser?.email) {
+        const ticketUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://elifstudio.in"}/admin/tickets/${data.id}`;
+        sendTicketCreatedEmail(ownerUser.email, subject, category, priority || "normal", ticketUrl).catch((err) =>
+          console.error("Ticket-created email failed:", err)
+        );
+      }
+    }
 
     // Telegram alert
     const { sendTelegramAlert } = await import("@/lib/telegram");
@@ -129,10 +134,17 @@ export async function PUT(request: Request) {
       metadata: { status, subject: data.subject },
     });
 
-    // NOTE: the backup emailed the client about the status change here
-    // (sendTicketStatusEmail, gated by isAutomationEnabled("ticket_status")).
-    // Skipped for the same reason as the create-email above — see that
-    // comment and src/lib/email.ts's header note.
+    // Email the client about the status change.
+    if (status) {
+      const { data: { user: clientUser } } = await admin.auth.admin.getUserById(data.client_id);
+      const { data: clientProfile } = await admin.from("profiles").select("full_name").eq("id", data.client_id).single();
+      if (clientUser?.email) {
+        const ticketUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://elifstudio.in"}/portal/tickets/${id}`;
+        sendTicketStatusEmail(clientUser.email, clientProfile?.full_name || "Client", data.subject, status, ticketUrl).catch(
+          (err) => console.error("Ticket-status email failed:", err)
+        );
+      }
+    }
 
     return NextResponse.json({ ticket: data });
   } catch (err) {
