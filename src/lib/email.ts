@@ -168,6 +168,21 @@ function bodyText(lines: string[]): string {
     .join("");
 }
 
+// HTTP header values must be ByteString (Latin1) -- an Idempotency-Key built
+// from user-supplied text (a contract title, ticket subject, project name...)
+// can contain characters like em dashes, curly quotes, or emoji that throw
+// "Cannot convert argument to a ByteString" and crash the send entirely.
+// Every caller below builds its key from exactly that kind of text, so this
+// strips it down to a safe ASCII slug instead of trusting the input.
+function sanitizeIdempotencyKey(key: string): string {
+  return key
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "") // strip diacritics after decomposition
+    .replace(/[^\x20-\x7e]/g, "-") // replace any remaining non-ASCII with a dash
+    .replace(/-+/g, "-")
+    .slice(0, 200);
+}
+
 async function send(payload: { from: string; to: string; subject: string; html: string }, idempotencyKey: string) {
   if (!RESEND_API_KEY) {
     console.warn("[email] RESEND_API_KEY not set — skipping send:", payload.subject);
@@ -178,7 +193,7 @@ async function send(payload: { from: string; to: string; subject: string; html: 
     headers: {
       Authorization: `Bearer ${RESEND_API_KEY}`,
       "Content-Type": "application/json",
-      "Idempotency-Key": idempotencyKey,
+      "Idempotency-Key": sanitizeIdempotencyKey(idempotencyKey),
     },
     body: JSON.stringify(payload),
   });
