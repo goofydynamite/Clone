@@ -20,6 +20,8 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
   const [bodyHtml, setBodyHtml] = useState("");
   const [saving, setSaving] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [testState, setTestState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [testError, setTestError] = useState<string | null>(null);
   const router = useRouter();
 
   const openEdit = (t: Template) => {
@@ -27,6 +29,8 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
     setSubject(t.subject);
     setBodyHtml(t.body_html);
     setPreviewHtml(null);
+    setTestState("idle");
+    setTestError(null);
   };
 
   const handleSave = async () => {
@@ -40,6 +44,29 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
     setSaving(false);
     setEditingId(null);
     router.refresh();
+  };
+
+  const handleSendTest = async () => {
+    setTestState("sending");
+    setTestError(null);
+    try {
+      const res = await fetch("/api/email-templates/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject, body_html: bodyHtml }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTestState("error");
+        setTestError(data.error || "Failed to send test email.");
+        return;
+      }
+      setTestState("sent");
+      setTimeout(() => setTestState("idle"), 4000);
+    } catch {
+      setTestState("error");
+      setTestError("Network error while sending test email.");
+    }
   };
 
   const handleToggle = async (id: string, active: boolean) => {
@@ -82,7 +109,7 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
             </div>
           </div>
 
-          <div className="flex gap-3 mb-6">
+          <div className="flex items-center gap-3 mb-6">
             <button onClick={handleSave} disabled={saving}
               className="btn-accent disabled:opacity-50">
               {saving ? "Saving..." : "Save Template"}
@@ -91,6 +118,13 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
               className="btn-glass">
               {previewHtml ? "Hide Preview" : "Preview"}
             </button>
+            <button onClick={handleSendTest} disabled={testState === "sending"}
+              className="btn-glass disabled:opacity-50">
+              {testState === "sending" ? "Sending..." : testState === "sent" ? "Sent ✓" : "Send Test Email"}
+            </button>
+            {testState === "error" && testError && (
+              <span className="ui-label text-red-400">{testError}</span>
+            )}
           </div>
 
           {previewHtml && (
