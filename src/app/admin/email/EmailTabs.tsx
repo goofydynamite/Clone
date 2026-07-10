@@ -17,6 +17,14 @@ type Automation = {
   enabled: boolean;
   last_run_at: string | null;
 };
+type Template = {
+  id: string;
+  slug: string;
+  name: string;
+  subject: string;
+  body_html: string;
+  variables: string[];
+};
 
 const tabs = [
   { key: "compose", label: "Compose" },
@@ -28,9 +36,11 @@ const tabs = [
 export default function EmailTabs({
   clients,
   automations,
+  templates,
 }: {
   clients: Client[];
   automations: Automation[];
+  templates: Template[];
 }) {
   const [activeTab, setActiveTab] = useState("compose");
 
@@ -59,7 +69,7 @@ export default function EmailTabs({
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
         >
-          {activeTab === "compose" && <ComposeTab clients={clients} />}
+          {activeTab === "compose" && <ComposeTab clients={clients} templates={templates} />}
           {activeTab === "templates" && <TemplatesTab />}
           {activeTab === "history" && <HistoryTab />}
           {activeTab === "automations" && <AutomationsTab automations={automations} />}

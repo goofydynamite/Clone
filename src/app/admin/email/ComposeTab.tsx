@@ -4,6 +4,14 @@ import { useState } from "react";
 import ConfirmModal from "@/components/admin-dashboard/ConfirmModal";
 
 type Client = { id: string; full_name: string | null; email: string };
+type Template = {
+  id: string;
+  slug: string;
+  name: string;
+  subject: string;
+  body_html: string;
+  variables: string[];
+};
 
 function parseCSV(text: string): string[] {
   const emails: string[] = [];
@@ -20,7 +28,7 @@ function parseCSV(text: string): string[] {
   return [...new Set(emails)]; // deduplicate
 }
 
-export default function ComposeTab({ clients }: { clients: Client[] }) {
+export default function ComposeTab({ clients, templates }: { clients: Client[]; templates: Template[] }) {
   const [selected, setSelected] = useState<Client[]>([]);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -30,9 +38,14 @@ export default function ComposeTab({ clients }: { clients: Client[] }) {
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ sent: number; failed: number } | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [externalEmails, setExternalEmails] = useState<string[]>([]);
   const [manualEmail, setManualEmail] = useState("");
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
+
+  const usingTemplate = selectedTemplateId !== "";
+  const selectedTemplate = templates.find((t) => t.id === selectedTemplateId) || null;
 
   const toggleClient = (c: Client) => {
     setSelected((prev) => (prev.some((s) => s.id === c.id) ? prev.filter((s) => s.id !== c.id) : [...prev, c]));
@@ -68,15 +81,47 @@ export default function ComposeTab({ clients }: { clients: Client[] }) {
   };
 
   const allRecipients = [
-    ...selected.map((c) => ({ id: c.id, email: c.email })),
-    ...externalEmails.map((e) => ({ id: null, email: e })),
+    ...selected.map((c) => ({ id: c.id, email: c.email, name: c.full_name || c.email })),
+    ...externalEmails.map((e) => ({ id: null, email: e, name: e })),
   ];
   const totalRecipients = allRecipients.length;
 
+  const handleTemplateChange = (id: string) => {
+    setSelectedTemplateId(id);
+    setPreviewHtml(null);
+    if (!id) {
+      setSubject("");
+      setBody("");
+      return;
+    }
+    const t = templates.find((tpl) => tpl.id === id);
+    if (t) {
+      setSubject(t.subject);
+      setBody(t.body_html);
+      setShowCta(false);
+    }
+  };
+
   const handlePreview = async () => {
-    const res = await fetch(`/api/email/preview?type=welcome`);
-    const html = await res.text();
-    setPreviewHtml(html);
+    if (!subject.trim() || !body.trim()) return;
+    setPreviewLoading(true);
+    try {
+      const res = await fetch("/api/email/preview-compose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject,
+          body,
+          cta_label: showCta ? ctaLabel : undefined,
+          cta_url: showCta ? ctaUrl : undefined,
+          raw_html: usingTemplate,
+        }),
+      });
+      const html = await res.text();
+      setPreviewHtml(html);
+    } finally {
+      setPreviewLoading(false);
+    }
   };
 
   const handleSend = async () => {
@@ -92,6 +137,7 @@ export default function ComposeTab({ clients }: { clients: Client[] }) {
         body,
         cta_label: showCta ? ctaLabel : undefined,
         cta_url: showCta ? ctaUrl : undefined,
+        raw_html: usingTemplate,
       }),
     });
     const data = await res.json();
@@ -104,6 +150,7 @@ export default function ComposeTab({ clients }: { clients: Client[] }) {
       setCtaLabel("");
       setCtaUrl("");
       setShowCta(false);
+      setSelectedTemplateId("");
     } else {
       setResult({ sent: 0, failed: selected.length });
     }
@@ -112,6 +159,30 @@ export default function ComposeTab({ clients }: { clients: Client[] }) {
 
   return (
     <div className="max-w-3xl">
+      {/* Template picker */}
+      <div className="mb-6">
+        <label className="eyebrow block mb-2">Use Template</label>
+        <select
+          value={selectedTemplateId}
+          onChange={(e) => handleTemplateChange(e.target.value)}
+          className="glass-select w-full"
+        >
+          <option value="">— Custom message (write your own) —</option>
+          {templates.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        {usingTemplate && selectedTemplate && (
+          <p className="text-[9px] font-mono text-[var(--muted)] mt-2">
+            Loaded &quot;{selectedTemplate.name}&quot; — variables{" "}
+            {selectedTemplate.variables.map((v) => `{{${v}}}`).join(", ")} will be filled with each recipient&apos;s
+            name/email automatically; any other variable should be edited below before sending.
+          </p>
+        )}
+      </div>
+
       {/* Client selector */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-3">
@@ -224,49 +295,56 @@ export default function ComposeTab({ clients }: { clients: Client[] }) {
 
       {/* Body */}
       <div className="mb-5">
-        <label className="eyebrow block mb-2">Message</label>
+        <label className="eyebrow block mb-2">{usingTemplate ? "HTML Body (from template)" : "Message"}</label>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          rows={10}
-          placeholder="Write your message here. Each paragraph will be styled automatically in the premium template."
-          className="glass-input w-full resize-none leading-relaxed"
+          rows={usingTemplate ? 16 : 10}
+          placeholder={
+            usingTemplate
+              ? undefined
+              : "Write your message here. Each paragraph will be styled automatically in the premium template."
+          }
+          className={`glass-input w-full resize-none leading-relaxed ${usingTemplate ? "font-mono text-xs" : ""}`}
         />
       </div>
 
-      {/* CTA Button (optional) */}
-      <div className="mb-6">
-        <button
-          onClick={() => setShowCta(!showCta)}
-          className="text-[10px] font-mono text-[var(--accent)] hover:text-[var(--fg)] transition-colors"
-        >
-          {showCta ? "− Remove CTA Button" : "+ Add CTA Button"}
-        </button>
-        {showCta && (
-          <div className="grid grid-cols-2 gap-4 mt-3">
-            <div>
-              <label className="eyebrow block mb-2">Button Label</label>
-              <input
-                type="text"
-                value={ctaLabel}
-                onChange={(e) => setCtaLabel(e.target.value)}
-                placeholder="e.g. View in Portal →"
-                className="glass-input w-full"
-              />
+      {/* CTA Button (optional) — only meaningful for the plain-text composer;
+          a template's own body_html already carries its own button/links. */}
+      {!usingTemplate && (
+        <div className="mb-6">
+          <button
+            onClick={() => setShowCta(!showCta)}
+            className="text-[10px] font-mono text-[var(--accent)] hover:text-[var(--fg)] transition-colors"
+          >
+            {showCta ? "− Remove CTA Button" : "+ Add CTA Button"}
+          </button>
+          {showCta && (
+            <div className="grid grid-cols-2 gap-4 mt-3">
+              <div>
+                <label className="eyebrow block mb-2">Button Label</label>
+                <input
+                  type="text"
+                  value={ctaLabel}
+                  onChange={(e) => setCtaLabel(e.target.value)}
+                  placeholder="e.g. View in Portal →"
+                  className="glass-input w-full"
+                />
+              </div>
+              <div>
+                <label className="eyebrow block mb-2">Button URL</label>
+                <input
+                  type="url"
+                  value={ctaUrl}
+                  onChange={(e) => setCtaUrl(e.target.value)}
+                  placeholder="https://elifstudio.in/..."
+                  className="glass-input w-full"
+                />
+              </div>
             </div>
-            <div>
-              <label className="eyebrow block mb-2">Button URL</label>
-              <input
-                type="url"
-                value={ctaUrl}
-                onChange={(e) => setCtaUrl(e.target.value)}
-                placeholder="https://elifstudio.in/..."
-                className="glass-input w-full"
-              />
-            </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {/* Result */}
       {result && (
@@ -287,8 +365,12 @@ export default function ComposeTab({ clients }: { clients: Client[] }) {
         >
           {sending ? "Sending..." : totalRecipients > 1 ? `Broadcast to ${totalRecipients} Recipients` : "Send Email"}
         </button>
-        <button onClick={handlePreview} className="ui-label text-[var(--muted)] hover:text-[var(--fg)] transition-colors px-5 py-3">
-          Preview Template
+        <button
+          onClick={handlePreview}
+          disabled={previewLoading || !subject.trim() || !body.trim()}
+          className="ui-label text-[var(--muted)] hover:text-[var(--fg)] transition-colors px-5 py-3 disabled:opacity-50"
+        >
+          {previewLoading ? "Loading..." : "Preview"}
         </button>
       </div>
 

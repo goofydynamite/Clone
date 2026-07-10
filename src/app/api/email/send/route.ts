@@ -15,6 +15,17 @@ function esc(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+function fillTemplate(text: string, vars: Record<string, string>): string {
+  return text.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => (key in vars ? esc(vars[key]) : `{{${key}}}`));
+}
+
+function sanitizeIdempotencyKey(key: string): string {
+  return key
+    .replace(/[^\x20-\x7e]/g, "-")
+    .replace(/-+/g, "-")
+    .slice(0, 200);
+}
+
 function buildHtml(subject: string, body: string, ctaLabel?: string, ctaUrl?: string): string {
   const ctaBlock = ctaLabel && ctaUrl ? `
   <tr><td align="center" style="padding:32px 40px 0;">
@@ -95,32 +106,39 @@ export async function POST(request: Request) {
     const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).single();
     if (profile?.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const { to, subject, body, cta_label, cta_url } = await request.json();
+    const { to, subject, body, cta_label, cta_url, raw_html } = await request.json();
     if (!to || !Array.isArray(to) || to.length === 0 || !subject || !body) {
       return NextResponse.json({ error: "to (array), subject, and body are required" }, { status: 400 });
     }
 
-    const html = buildHtml(subject, body, cta_label, cta_url);
+    // raw_html means `body` is already a complete, styled HTML document (e.g.
+    // a saved template's body_html picked from the Compose "Use Template"
+    // dropdown) rather than plain-paragraph text to wrap via buildHtml(). Each
+    // recipient still gets their own {{client_name}}/{{email}} substitution.
+    const sharedHtml = raw_html ? null : buildHtml(subject, body, cta_label, cta_url);
     let sent = 0;
     let failed = 0;
 
     for (const recipient of to) {
+      const recipientVars = { client_name: recipient.name || recipient.email, email: recipient.email };
+      const html = sharedHtml ?? fillTemplate(body, recipientVars);
+      const recipientSubject = raw_html ? fillTemplate(subject, recipientVars) : subject;
       try {
         await sendViaResend(
           {
             from: `Elif Studio <${FROM}>`,
             to: recipient.email,
-            subject,
+            subject: recipientSubject,
             html,
           },
-          `custom-${recipient.email}-${Date.now()}`
+          sanitizeIdempotencyKey(`custom-${recipient.email}-${Date.now()}`)
         );
 
         await admin.from("email_log").insert({
           to_email: recipient.email,
           client_id: recipient.id || null,
-          subject,
-          body,
+          subject: recipientSubject,
+          body: html,
           type: "custom",
           status: "sent",
           sent_by: user.id,
@@ -132,8 +150,8 @@ export async function POST(request: Request) {
         await admin.from("email_log").insert({
           to_email: recipient.email,
           client_id: recipient.id || null,
-          subject,
-          body,
+          subject: recipientSubject,
+          body: html,
           type: "custom",
           status: "failed",
           sent_by: user.id,

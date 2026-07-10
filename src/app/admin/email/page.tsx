@@ -7,9 +7,10 @@ export const dynamic = "force-dynamic";
 export default async function AdminEmailPage() {
   const admin = createAdminClient();
 
-  const [clientsRes, automationsRes] = await Promise.all([
+  const [clientsRes, automationsRes, templatesRes] = await Promise.all([
     admin.from("profiles").select("id, full_name").eq("role", "client").order("full_name"),
     admin.from("email_automations").select("*").order("id"),
+    admin.from("email_templates").select("id, slug, name, subject, body_html, variables").eq("is_active", true).order("name"),
   ]);
 
   // Get client emails via auth admin
@@ -26,7 +27,7 @@ export default async function AdminEmailPage() {
   return (
     <>
       <PageHeading title="Email" subtitle="Compose, templates, history & automations" />
-      <EmailTabs clients={clients} automations={automationsRes.data || []} />
+      <EmailTabs clients={clients} automations={automationsRes.data || []} templates={templatesRes.data || []} />
     </>
   );
 }
