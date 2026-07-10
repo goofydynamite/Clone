@@ -18,6 +18,51 @@ const LOGO = `${SITE}/logo-transparent.png`;
 
 const today = () => new Date().toISOString().split("T")[0];
 
+// ─── Custom template override ───
+//
+// Admins can edit/enable per-slug templates in Settings > Email Templates
+// (the `email_templates` table). When an active template exists for a given
+// slug, its subject/body_html (with {{variable}} substitution) is used
+// instead of the hardcoded layout below. If no active template exists, the
+// hardcoded default is used unchanged — so nothing breaks for anyone who
+// never touches the Settings page.
+
+function fillTemplate(text: string, vars: Record<string, string>): string {
+  return text.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => (key in vars ? esc(vars[key]) : `{{${key}}}`));
+}
+
+async function getActiveTemplate(slug: string): Promise<{ subject: string; body_html: string } | null> {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !serviceKey) return null;
+
+    const supabase = createSupabaseClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const { data } = await supabase
+      .from("email_templates")
+      .select("subject, body_html")
+      .eq("slug", slug)
+      .eq("is_active", true)
+      .single();
+
+    return data || null;
+  } catch {
+    return null;
+  }
+}
+
+async function renderCustomTemplate(
+  slug: string,
+  vars: Record<string, string>
+): Promise<{ subject: string; html: string } | null> {
+  const tmpl = await getActiveTemplate(slug);
+  if (!tmpl) return null;
+  return { subject: fillTemplate(tmpl.subject, vars), html: fillTemplate(tmpl.body_html, vars) };
+}
+
 function esc(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -153,53 +198,68 @@ export async function sendInvoiceEmail(
   dueDate: string,
   invoiceUrl: string
 ) {
+  const custom = await renderCustomTemplate("invoice", {
+    client_name: clientName,
+    invoice_number: invoiceNumber,
+    currency,
+    total: total.toLocaleString("en-IN"),
+    due_date: dueDate,
+    invoice_url: invoiceUrl,
+  });
+
   return send(
     {
       from: `Elif Studio <${FROM}>`,
       to,
-      subject: `Invoice ${invoiceNumber} — ${currency} ${total.toLocaleString("en-IN")}`,
-      html: shell({
-        eyebrow: `Invoice ${esc(invoiceNumber)}`,
-        hero: `${esc(currency)} ${total.toLocaleString("en-IN")}`,
-        body: bodyText([
-          `Hi ${esc(clientName)}, a new invoice has been generated for your project. You can review the full breakdown and pay securely through your client portal.`,
-          `Invoices are payable within seven days of issuance. If you have any questions about this invoice, feel free to reach out to us directly.`,
-        ]),
-        card: card([
-          ["Invoice", esc(invoiceNumber)],
-          ["Amount", `<strong style="color:#f4f2ed;">${esc(currency)} ${total.toLocaleString("en-IN")}</strong>`],
-          ["Due Date", esc(dueDate)],
-          ["Status", pill("Awaiting Payment", "#f59e0b")],
-        ]),
-        cta: { label: "View & Pay Invoice →", href: invoiceUrl },
-        note: "Payments are processed securely via Razorpay. You'll receive a confirmation once your payment is complete.",
-      }),
+      subject: custom?.subject || `Invoice ${invoiceNumber} — ${currency} ${total.toLocaleString("en-IN")}`,
+      html:
+        custom?.html ||
+        shell({
+          eyebrow: `Invoice ${esc(invoiceNumber)}`,
+          hero: `${esc(currency)} ${total.toLocaleString("en-IN")}`,
+          body: bodyText([
+            `Hi ${esc(clientName)}, a new invoice has been generated for your project. You can review the full breakdown and pay securely through your client portal.`,
+            `Invoices are payable within seven days of issuance. If you have any questions about this invoice, feel free to reach out to us directly.`,
+          ]),
+          card: card([
+            ["Invoice", esc(invoiceNumber)],
+            ["Amount", `<strong style="color:#f4f2ed;">${esc(currency)} ${total.toLocaleString("en-IN")}</strong>`],
+            ["Due Date", esc(dueDate)],
+            ["Status", pill("Awaiting Payment", "#f59e0b")],
+          ]),
+          cta: { label: "View & Pay Invoice →", href: invoiceUrl },
+          note: "Payments are processed securely via Razorpay. You'll receive a confirmation once your payment is complete.",
+        }),
     },
     `invoice-${invoiceNumber}-sent-${today()}`
   );
 }
 
 export async function sendWelcomeEmail(to: string, name: string, tempPassword: string) {
+  const custom = await renderCustomTemplate("welcome", { name, email: to, password: tempPassword });
+
   return send(
     {
       from: `Elif Studio <${FROM}>`,
       to,
-      subject: "Welcome to Elif Studio — Your Portal is Ready",
-      html: shell({
-        eyebrow: "Welcome",
-        hero: `Welcome, ${esc(name)}`,
-        body: bodyText([
-          `We're excited to have you on board. Your dedicated client portal is now live — a single place to track your project's progress, review deliverables, manage invoices, and communicate with our team.`,
-          `Below are your login credentials. We recommend changing your password after your first sign-in for security.`,
-        ]),
-        card: card([
-          ["Email", esc(to)],
-          ["Temporary Password", `<code style="background:rgba(124,58,237,0.1);color:#7c3aed;padding:3px 10px;border-radius:6px;font-size:13px;font-family:monospace;">${esc(tempPassword)}</code>`],
-          ["Portal", `<a href="${SITE}/login" style="color:#7c3aed;text-decoration:none;">elifstudio.in/login</a>`],
-        ]),
-        cta: { label: "Sign In to Your Portal →", href: `${SITE}/login` },
-        note: "If you didn't request this account, you can safely ignore this email.",
-      }),
+      subject: custom?.subject || "Welcome to Elif Studio — Your Portal is Ready",
+      html:
+        custom?.html ||
+        shell({
+          eyebrow: "Welcome",
+          hero: `Welcome, ${esc(name)}`,
+          body: bodyText([
+            `We're excited to have you on board. Your dedicated client portal is now live — a single place to track your project's progress, review deliverables, manage invoices, and communicate with our team.`,
+            `Below are your login credentials. We recommend changing your password after your first sign-in for security.`,
+          ]),
+          card: card([
+            ["Email", esc(to)],
+            ["Temporary Password", `<code style="background:rgba(124,58,237,0.1);color:#7c3aed;padding:3px 10px;border-radius:6px;font-size:13px;font-family:monospace;">${esc(tempPassword)}</code>`],
+            ["Portal", `<a href="${SITE}/login" style="color:#7c3aed;text-decoration:none;">elifstudio.in/login</a>`],
+          ]),
+          cta: { label: "Sign In to Your Portal →", href: `${SITE}/login` },
+          note: "If you didn't request this account, you can safely ignore this email.",
+        }),
     },
     `welcome-${to}-${today()}`
   );
@@ -212,28 +272,37 @@ export async function sendPaymentConfirmation(
   amount: number,
   currency: string
 ) {
+  const custom = await renderCustomTemplate("payment_confirmed", {
+    client_name: clientName,
+    invoice_number: invoiceNumber,
+    currency,
+    amount: amount.toLocaleString("en-IN"),
+  });
+
   return send(
     {
       from: `Elif Studio <${FROM}>`,
       to,
-      subject: `Payment Confirmed — ${invoiceNumber}`,
-      html: shell({
-        eyebrow: "Payment Received",
-        hero: "Thank You",
-        accent: "#22c55e",
-        body: bodyText([
-          `Hi ${esc(clientName)}, we've successfully received your payment. Your invoice has been marked as paid and a receipt is available in your portal.`,
-          `We appreciate your prompt payment. Our team will continue working on your project and keep you updated on progress through the portal.`,
-        ]),
-        card: card([
-          ["Invoice", esc(invoiceNumber)],
-          ["Amount Paid", `<strong style="color:#22c55e;">${esc(currency)} ${amount.toLocaleString("en-IN")}</strong>`],
-          ["Status", pill("Paid", "#22c55e")],
-          ["Date", new Date().toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric" })],
-        ]),
-        cta: { label: "View Receipt →", href: `${SITE}/portal/billing` },
-        note: "This serves as your payment confirmation. A detailed receipt is available in your portal.",
-      }),
+      subject: custom?.subject || `Payment Confirmed — ${invoiceNumber}`,
+      html:
+        custom?.html ||
+        shell({
+          eyebrow: "Payment Received",
+          hero: "Thank You",
+          accent: "#22c55e",
+          body: bodyText([
+            `Hi ${esc(clientName)}, we've successfully received your payment. Your invoice has been marked as paid and a receipt is available in your portal.`,
+            `We appreciate your prompt payment. Our team will continue working on your project and keep you updated on progress through the portal.`,
+          ]),
+          card: card([
+            ["Invoice", esc(invoiceNumber)],
+            ["Amount Paid", `<strong style="color:#22c55e;">${esc(currency)} ${amount.toLocaleString("en-IN")}</strong>`],
+            ["Status", pill("Paid", "#22c55e")],
+            ["Date", new Date().toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric" })],
+          ]),
+          cta: { label: "View Receipt →", href: `${SITE}/portal/billing` },
+          note: "This serves as your payment confirmation. A detailed receipt is available in your portal.",
+        }),
     },
     `payment-${invoiceNumber}-confirmed-${today()}`
   );
@@ -255,22 +324,30 @@ export async function sendStatusUpdate(
   };
   const desc = phaseDescriptions[newStatus.toLowerCase()] || `Your project has been updated to the ${newStatus} phase. Log in to your portal for full details.`;
 
+  const custom = await renderCustomTemplate("status_update", {
+    client_name: clientName,
+    project_name: projectName,
+    new_status: newStatus,
+  });
+
   return send(
     {
       from: `Elif Studio <${FROM}>`,
       to,
-      subject: `Project Update — ${projectName} → ${newStatus}`,
-      html: shell({
-        eyebrow: "Project Update",
-        hero: esc(projectName),
-        body: bodyText([
-          `Hi ${esc(clientName)}, your project has moved to a new phase:`,
-          `<div style="margin:8px 0 16px;padding:16px 24px;background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.12);border-radius:12px;">${pill(esc(newStatus), "#7c3aed")}</div>`,
-          desc,
-          `You can track the full timeline, review deliverables, and communicate with our team through your portal at any time.`,
-        ]),
-        cta: { label: "View Project →", href: `${SITE}/portal/projects` },
-      }),
+      subject: custom?.subject || `Project Update — ${projectName} → ${newStatus}`,
+      html:
+        custom?.html ||
+        shell({
+          eyebrow: "Project Update",
+          hero: esc(projectName),
+          body: bodyText([
+            `Hi ${esc(clientName)}, your project has moved to a new phase:`,
+            `<div style="margin:8px 0 16px;padding:16px 24px;background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.12);border-radius:12px;">${pill(esc(newStatus), "#7c3aed")}</div>`,
+            desc,
+            `You can track the full timeline, review deliverables, and communicate with our team through your portal at any time.`,
+          ]),
+          cta: { label: "View Project →", href: `${SITE}/portal/projects` },
+        }),
     },
     `status-${projectName}-${newStatus}-${today()}`
   );
@@ -310,20 +387,29 @@ export async function sendNewMessage(
   messagePreview: string
 ) {
   const safe = esc(messagePreview.slice(0, 250)) + (messagePreview.length > 250 ? "..." : "");
+
+  const custom = await renderCustomTemplate("new_message", {
+    client_name: clientName,
+    project_name: projectName,
+    message_preview: messagePreview,
+  });
+
   return send(
     {
       from: `Elif Studio <${FROM}>`,
       to,
-      subject: `New Message on ${projectName}`,
-      html: shell({
-        eyebrow: "New Message",
-        hero: esc(projectName),
-        body:
-          bodyText([`Hi ${esc(clientName)}, you have a new message on your project. Here's a preview:`]) +
-          quote(safe, "Message Preview"),
-        cta: { label: "View Conversation →", href: `${SITE}/portal/messages` },
-        note: "Reply directly through your portal to keep the conversation in one place.",
-      }),
+      subject: custom?.subject || `New Message on ${projectName}`,
+      html:
+        custom?.html ||
+        shell({
+          eyebrow: "New Message",
+          hero: esc(projectName),
+          body:
+            bodyText([`Hi ${esc(clientName)}, you have a new message on your project. Here's a preview:`]) +
+            quote(safe, "Message Preview"),
+          cta: { label: "View Conversation →", href: `${SITE}/portal/messages` },
+          note: "Reply directly through your portal to keep the conversation in one place.",
+        }),
     },
     `message-${to}-${projectName}-${today()}`
   );
@@ -495,27 +581,35 @@ export async function sendContractEmail(
   contractTitle: string,
   contractUrl: string
 ) {
+  const custom = await renderCustomTemplate("contract_sent", {
+    client_name: clientName,
+    title: contractTitle,
+    contract_url: contractUrl,
+  });
+
   return send(
     {
       from: `Elif Studio <${FROM}>`,
       to,
-      subject: `Contract Ready: ${contractTitle} — Elif Studio`,
-      html: shell({
-        eyebrow: "Contract Ready for Review",
-        hero: esc(contractTitle),
-        body: bodyText([
-          `Hi ${esc(clientName)}, a service agreement has been prepared for your review and digital signature.`,
-          `Please take a moment to read through the terms carefully. The contract covers the scope of work, deliverables, timeline, compensation, and other important details about our engagement.`,
-          `Once you're satisfied with the terms, you can sign the contract directly through your portal with a single click. If you have any questions or need clarifications before signing, don't hesitate to reach out.`,
-        ]),
-        card: card([
-          ["Document", `<strong style="color:#f4f2ed;">${esc(contractTitle)}</strong>`],
-          ["Type", "Service Agreement"],
-          ["Action Required", pill("Review & Sign", "#7c3aed")],
-        ]),
-        cta: { label: "Review & Sign Contract →", href: contractUrl },
-        note: "This contract is valid until signed or expired. You can download a PDF copy from your portal.",
-      }),
+      subject: custom?.subject || `Contract Ready: ${contractTitle} — Elif Studio`,
+      html:
+        custom?.html ||
+        shell({
+          eyebrow: "Contract Ready for Review",
+          hero: esc(contractTitle),
+          body: bodyText([
+            `Hi ${esc(clientName)}, a service agreement has been prepared for your review and digital signature.`,
+            `Please take a moment to read through the terms carefully. The contract covers the scope of work, deliverables, timeline, compensation, and other important details about our engagement.`,
+            `Once you're satisfied with the terms, you can sign the contract directly through your portal with a single click. If you have any questions or need clarifications before signing, don't hesitate to reach out.`,
+          ]),
+          card: card([
+            ["Document", `<strong style="color:#f4f2ed;">${esc(contractTitle)}</strong>`],
+            ["Type", "Service Agreement"],
+            ["Action Required", pill("Review & Sign", "#7c3aed")],
+          ]),
+          cta: { label: "Review & Sign Contract →", href: contractUrl },
+          note: "This contract is valid until signed or expired. You can download a PDF copy from your portal.",
+        }),
     },
     `contract-${contractTitle.slice(0, 30)}-sent-${today()}`
   );
