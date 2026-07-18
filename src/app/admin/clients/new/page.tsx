@@ -16,6 +16,8 @@ export default function NewClientPage() {
   const [sendEmail, setSendEmail] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [created, setCreated] = useState<{ email: string; tempPassword?: string; emailSent: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,8 +47,60 @@ export default function NewClientPage() {
       return;
     }
 
-    router.push("/admin/clients");
+    setLoading(false);
+
+    // If the welcome email went out, there's nothing left for the admin to
+    // do -- go straight back to the client list. If it didn't (unchecked,
+    // failed, or Resend isn't configured here), the temp password is the
+    // client's only way in, so show it instead of silently discarding it.
+    if (data.emailSent) {
+      router.push("/admin/clients");
+    } else {
+      setCreated({ email, tempPassword: data.tempPassword, emailSent: false });
+    }
   };
+
+  const handleCopy = () => {
+    if (!created?.tempPassword) return;
+    navigator.clipboard.writeText(created.tempPassword);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  if (created) {
+    return (
+      <>
+        <PageHeading title="New Client" />
+        <div className="max-w-xl glass-card p-6 flex flex-col gap-4">
+          <div>
+            <p className="font-semibold mb-1">Client created — no email was sent</p>
+            <p className="text-sm text-[var(--muted)]">
+              Share these login details with {created.email} yourself. They can sign in and change their password
+              from the portal.
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-alt)]/40 px-4 py-3">
+            <div>
+              <p className="ui-label text-[var(--muted)] mb-1">Email</p>
+              <p className="text-sm">{created.email}</p>
+              <p className="ui-label text-[var(--muted)] mt-3 mb-1">Temporary Password</p>
+              <p className="font-mono text-sm">{created.tempPassword || "—"}</p>
+            </div>
+            {created.tempPassword && (
+              <button type="button" onClick={handleCopy} className="btn-glass shrink-0">
+                {copied ? "Copied ✓" : "Copy Password"}
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <Link href="/admin/clients" className="btn-accent w-fit">
+              Done → Go to Clients
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

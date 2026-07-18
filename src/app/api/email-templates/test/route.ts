@@ -1,18 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { fillSampleVars } from "@/lib/emailSampleVars";
 
 // Sends the current (possibly-unsaved) subject/body of a template to the
 // logged-in admin's own email address, so it can be checked in a real inbox
 // before enabling it. Any {{VARIABLE}} placeholders are swapped for a
-// bracketed sample value — this is a test send, not a real notification, so
-// there's no real client/invoice/ticket data to substitute in.
+// realistic sample value -- this is a test send, not a real notification,
+// so there's no real client/invoice/ticket data to substitute in.
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM = process.env.EMAIL_FROM || "info@elifstudio.in";
-
-function fillSampleVariables(text: string): string {
-  return text.replace(/\{\{(\w+)\}\}/g, (_match, name: string) => `[Sample ${name.replace(/_/g, " ")}]`);
-}
 
 export async function POST(request: Request) {
   try {
@@ -37,8 +34,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const filledSubject = fillSampleVariables(subject);
-    const filledBody = fillSampleVariables(body_html);
+    const filledSubject = fillSampleVars(subject);
+    const filledBody = fillSampleVars(body_html);
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

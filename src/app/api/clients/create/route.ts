@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { sendTelegramAlert } from "@/lib/telegram";
+import { sendWelcomeEmail } from "@/lib/email";
 
 import crypto from "crypto";
 
@@ -91,15 +92,18 @@ export async function POST(request: Request) {
       });
     }
 
-    // Send welcome email
-    // NOTE: the backup's welcome-email pipeline (@/lib/email + @/lib/email-automations,
-    // isAutomationEnabled("welcome_email"), sendWelcomeEmail) has not been ported into
-    // this project yet — no email module exists here. The `sendEmail` flag is preserved
-    // on the request/response shape for forward-compatibility, but no email is actually
-    // sent right now. tempPassword is still generated and returned when sendEmail is false
-    // so an admin can hand it to the client manually.
+    // Send welcome email. If it fails (or Resend isn't configured in this
+    // environment), fall through and still return tempPassword below so the
+    // admin has a way to hand the client their login manually instead of
+    // the password being silently lost.
+    let emailSent = false;
     if (sendEmail) {
-      console.warn("[clients/create] Welcome email requested but no email module is wired up yet — skipping send.");
+      try {
+        const result = await sendWelcomeEmail(email, fullName, tempPassword);
+        emailSent = !("skipped" in result && result.skipped);
+      } catch (err) {
+        console.error("[clients/create] Welcome email failed to send:", err);
+      }
     }
 
     // NOTE: the backup also generated an onboarding PDF via /api/onboarding-pdf and saved
@@ -121,7 +125,11 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       userId: newUserId,
-      tempPassword: sendEmail ? undefined : tempPassword,
+      emailSent,
+      // Only withheld when the welcome email actually went out -- if the
+      // admin didn't request one, or it failed/was skipped, they still
+      // need a way to hand the client their login.
+      tempPassword: emailSent ? undefined : tempPassword,
     });
   } catch (err) {
     console.error("Client creation error:", err);

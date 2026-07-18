@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { fillSampleVars } from "@/lib/emailSampleVars";
+
 type Template = {
   id: string;
   slug: string;
@@ -114,7 +116,7 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
               className="btn-accent disabled:opacity-50">
               {saving ? "Saving..." : "Save Template"}
             </button>
-            <button onClick={() => setPreviewHtml(previewHtml ? null : bodyHtml)}
+            <button onClick={() => setPreviewHtml(previewHtml ? null : fillSampleVars(bodyHtml))}
               className="btn-glass">
               {previewHtml ? "Hide Preview" : "Preview"}
             </button>
@@ -131,7 +133,7 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
             <div className="border border-[var(--line)] rounded-xl overflow-hidden">
               <div className="px-4 py-2 border-b border-[var(--line)] flex items-center justify-between">
                 <p className="eyebrow">Preview (as seen in email client)</p>
-                <p className="eyebrow">Subject: {subject}</p>
+                <p className="eyebrow">Subject: {fillSampleVars(subject)}</p>
               </div>
               <div className="bg-[var(--bg-alt)] p-6" data-theme="light">
                 <iframe
