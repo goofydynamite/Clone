@@ -419,8 +419,8 @@ export default function ContactPage() {
                     </div>
                   </FormField>
 
-                  <div className="flex min-h-[140px] w-full flex-col items-start justify-end gap-3">
-                    <span className="text-sm text-muted-foreground">Ready when you are</span>
+                  <div className="flex w-full flex-col items-start gap-2">
+                    <span className="text-sm text-foreground">Ready when you are</span>
                     <EyeFollowButton
                       type="submit"
                       disabled={submitting}
