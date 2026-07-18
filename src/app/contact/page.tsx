@@ -24,6 +24,12 @@ const SERVICE_OPTIONS: ServiceOption[] = [
 
 const DEADLINE_OPTIONS = ["ASAP", "1–3 months", "3–6 months", "Flexible / not sure yet"];
 
+// Each service card fills with its own accent on hover/select instead of
+// every card using the same brand purple -- pulled from colors already
+// used elsewhere in the app (admin stat cards, template icons) so the
+// palette stays consistent with the rest of the site.
+const CARD_COLORS = ["#7c4dff", "#4d67ff", "#22c55e", "#f59e0b", "#ec4899"];
+
 const GOALS_MAX = 450;
 
 export default function ContactPage() {
@@ -44,20 +50,77 @@ export default function ContactPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const cardArrowRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const cardFillRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const cardLetterRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const cardLabelRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const selectedServicesRef = useRef<string[]>([]);
 
-  const toggleService = (id: string) => {
-    setSelectedServices((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
+  useEffect(() => {
+    selectedServicesRef.current = selectedServices;
+  }, [selectedServices]);
+
+  // Fills the card with the brand color (wiping up from the bottom, like a
+  // colored highlighter) and flips its text to white -- used both for the
+  // permanent "selected" state and the transient hover preview, so picking
+  // a card feels like a continuation of the hover instead of a hard cut.
+  const setCardFilled = (i: number, filled: boolean) => {
+    const color = CARD_COLORS[i % CARD_COLORS.length];
+    gsap.to(cardFillRefs.current[i], {
+      scaleY: filled ? 1 : 0,
+      duration: 0.45,
+      ease: "power3.out",
+      overwrite: true,
+    });
+    gsap.to([cardLetterRefs.current[i], cardLabelRefs.current[i]], {
+      color: filled ? "#ffffff" : "#eeeeee",
+      duration: 0.3,
+    });
+    gsap.to(cardRefs.current[i], {
+      borderColor: filled ? color : "rgba(255,255,255,0.1)",
+      duration: 0.3,
+    });
+    gsap.to(cardLetterRefs.current[i], {
+      borderColor: filled ? "#ffffff" : "rgba(255,255,255,0.2)",
+      duration: 0.3,
+    });
+  };
+
+  const toggleService = (id: string, i: number) => {
+    const next = selectedServices.includes(id)
+      ? selectedServices.filter((s) => s !== id)
+      : [...selectedServices, id];
+    setSelectedServices(next);
+    setCardFilled(i, next.includes(id));
   };
 
   const handleCardEnter = (i: number) => {
     gsap.to(cardRefs.current[i], { y: -6, scale: 1.02, duration: 0.35, ease: "power3.out" });
-    gsap.to(cardArrowRefs.current[i], { opacity: 1, x: 0, y: 0, duration: 0.3, ease: "power2.out" });
+    gsap.to(cardArrowRefs.current[i], { opacity: 1, x: 0, y: 0, rotate: 0, duration: 0.3, ease: "back.out(2)" });
+    setCardFilled(i, true);
   };
 
-  const handleCardLeave = (i: number) => {
+  const handleCardLeave = (i: number, id: string) => {
     gsap.to(cardRefs.current[i], { y: 0, scale: 1, duration: 0.4, ease: "power3.out" });
-    gsap.to(cardArrowRefs.current[i], { opacity: 0, x: -6, y: 6, duration: 0.25, ease: "power2.out" });
+    gsap.to(cardArrowRefs.current[i], { opacity: 0, x: -6, y: 6, rotate: -45, duration: 0.25, ease: "power2.out" });
+    if (!selectedServicesRef.current.includes(id)) setCardFilled(i, false);
   };
+
+  const formSectionRef = useRef<HTMLFormElement>(null);
+  const hasSelection = selectedServices.length > 0;
+
+  // The details form stays dimmed and non-interactive -- like the
+  // "Which language do you prefer to speak?" step in the reference, which
+  // only lights up once the previous step has an answer -- until at least
+  // one service is picked, instead of the whole page being interactive at
+  // full brightness from the start.
+  useEffect(() => {
+    if (!formSectionRef.current) return;
+    gsap.to(formSectionRef.current, {
+      opacity: hasSelection ? 1 : 0.35,
+      duration: 0.5,
+      ease: "power2.out",
+    });
+  }, [hasSelection]);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -185,45 +248,72 @@ export default function ContactPage() {
                         cardRefs.current[i] = el;
                       }}
                       type="button"
-                      onClick={() => toggleService(opt.id)}
+                      onClick={() => toggleService(opt.id, i)}
                       onMouseEnter={() => handleCardEnter(i)}
-                      onMouseLeave={() => handleCardLeave(i)}
-                      className={`reveal-up relative flex flex-col items-start gap-8 overflow-hidden rounded-2xl border p-6 text-left opacity-0 translate-y-6 transition-colors duration-300 ${
+                      onMouseLeave={() => handleCardLeave(i, opt.id)}
+                      style={
                         active
-                          ? "border-brand bg-brand/10 shadow-[0_0_0_1px_rgba(124,77,255,0.3),0_20px_40px_-20px_rgba(124,77,255,0.5)]"
-                          : "border-white/10 bg-white/[0.02] hover:border-white/25"
-                      }`}
+                          ? { boxShadow: `0 0 0 1px ${CARD_COLORS[i]}4d, 0 20px 40px -20px ${CARD_COLORS[i]}99` }
+                          : undefined
+                      }
+                      className="reveal-up relative flex flex-col items-start gap-8 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-left opacity-0 translate-y-6"
                     >
+                      {/* Per-card color wipe -- scales up from the bottom
+                          on hover/select instead of an instant color swap,
+                          so picking a card reads as a continuation of the
+                          hover rather than a hard cut. Each card gets its
+                          own accent instead of every card using the same
+                          brand purple. */}
+                      <span
+                        ref={(el) => {
+                          cardFillRefs.current[i] = el;
+                        }}
+                        aria-hidden
+                        style={{ backgroundColor: CARD_COLORS[i] }}
+                        className="pointer-events-none absolute inset-0 origin-bottom scale-y-0"
+                      />
                       <span
                         ref={(el) => {
                           cardArrowRefs.current[i] = el;
                         }}
-                        className="pointer-events-none absolute right-5 top-5 -translate-x-1.5 translate-y-1.5 text-brand opacity-0"
+                        className="pointer-events-none absolute right-5 top-5 -translate-x-1.5 translate-y-1.5 -rotate-45 text-white opacity-0"
                         aria-hidden
                       >
                         <ArrowUpRight className="size-4" />
                       </span>
                       <span
-                        className={`flex size-8 items-center justify-center rounded-full border text-xs font-mono transition-colors duration-300 ${
-                          active ? "border-brand bg-brand text-white" : "border-white/20 text-muted-foreground"
-                        }`}
+                        ref={(el) => {
+                          cardLetterRefs.current[i] = el;
+                        }}
+                        className="relative flex size-8 items-center justify-center rounded-full border border-white/20 text-xs font-mono text-muted-foreground"
                       >
                         {opt.letter}
                       </span>
-                      <span className="text-lg font-medium leading-tight">{opt.label}</span>
+                      <span
+                        ref={(el) => {
+                          cardLabelRefs.current[i] = el;
+                        }}
+                        className="relative text-lg font-medium leading-tight"
+                      >
+                        {opt.label}
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Details form */}
-            <form onSubmit={handleSubmit} className="mt-24">
+            {/* Details form -- dimmed and inert until a service is picked above. */}
+            <form
+              ref={formSectionRef}
+              onSubmit={handleSubmit}
+              className={`mt-24 opacity-[0.35] ${!hasSelection ? "pointer-events-none" : ""}`}
+            >
               <h2 className="reveal-up text-3xl font-bold opacity-0 translate-y-6 md:text-4xl">
                 Tell us about you and your project
               </h2>
               <p className="reveal-up mt-2 text-sm text-muted-foreground opacity-0 translate-y-6">
-                Fields marked with * are required
+                {hasSelection ? "Fields marked with * are required" : "Pick at least one service above to continue"}
               </p>
 
               <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
