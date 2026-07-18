@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Send, Receipt, CreditCard, FolderKanban, MessageSquare, Star, FileSignature, Clock, TicketCheck, Bell, AlertTriangle } from "lucide-react";
 
 const TEMPLATES = [
@@ -33,6 +34,19 @@ export default function TemplatesTab() {
 
   return (
     <>
+      <div className="flex items-start justify-between gap-4 mb-5 p-4 rounded-xl border border-[var(--line)] bg-[var(--bg-alt)]/20">
+        <p className="text-xs text-[var(--muted)] leading-relaxed">
+          These are the emails the app sends automatically for real events (a new client, an issued invoice, a
+          contract, etc.) — this tab is preview-only. To edit their subject/body, or to broadcast one manually
+          from Compose, use the template editor.
+        </p>
+        <Link
+          href="/admin/settings/templates"
+          className="shrink-0 text-[10px] font-mono text-[var(--accent)] hover:text-[var(--fg)] transition-colors whitespace-nowrap"
+        >
+          Edit templates →
+        </Link>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {TEMPLATES.map((t) => {
           const Icon = t.icon;

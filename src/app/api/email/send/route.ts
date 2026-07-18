@@ -114,13 +114,20 @@ export async function POST(request: Request) {
     // raw_html means `body` is already a complete, styled HTML document (e.g.
     // a saved template's body_html picked from the Compose "Use Template"
     // dropdown) rather than plain-paragraph text to wrap via buildHtml(). Each
-    // recipient still gets their own {{client_name}}/{{email}} substitution.
+    // recipient still gets their own name/email substitution.
     const sharedHtml = raw_html ? null : buildHtml(subject, body, cta_label, cta_url);
     let sent = 0;
     let failed = 0;
 
     for (const recipient of to) {
-      const recipientVars = { client_name: recipient.name || recipient.email, email: recipient.email };
+      const recipientName = recipient.name || recipient.email;
+      // Templates aren't consistent about the variable name for "the
+      // recipient's name" -- lib/email.ts uses {{client_name}} for most
+      // system templates but {{name}} for the welcome email. Supplying
+      // both aliases means whichever one a template actually uses gets
+      // filled instead of silently staying as literal "{{name}}" text in
+      // the sent email, which is what happened before this fix.
+      const recipientVars = { client_name: recipientName, name: recipientName, email: recipient.email };
       const html = sharedHtml ?? fillTemplate(body, recipientVars);
       const recipientSubject = raw_html ? fillTemplate(subject, recipientVars) : subject;
       try {

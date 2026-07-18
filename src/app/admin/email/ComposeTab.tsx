@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import ConfirmModal from "@/components/admin-dashboard/ConfirmModal";
+
+const AUTO_FILLED_VARS = new Set(["name", "client_name", "email"]);
 
 type Client = { id: string; full_name: string | null; email: string };
 type Template = {
@@ -161,7 +164,15 @@ export default function ComposeTab({ clients, templates }: { clients: Client[]; 
     <div className="max-w-3xl">
       {/* Template picker */}
       <div className="mb-6">
-        <label className="eyebrow block mb-2">Use Template</label>
+        <div className="flex items-center justify-between mb-2">
+          <label className="eyebrow">Use Template</label>
+          <Link
+            href="/admin/settings/templates"
+            className="text-[10px] font-mono text-[var(--accent)] hover:text-[var(--fg)] transition-colors"
+          >
+            Manage templates →
+          </Link>
+        </div>
         <select
           value={selectedTemplateId}
           onChange={(e) => handleTemplateChange(e.target.value)}
@@ -174,13 +185,25 @@ export default function ComposeTab({ clients, templates }: { clients: Client[]; 
             </option>
           ))}
         </select>
-        {usingTemplate && selectedTemplate && (
-          <p className="text-[9px] font-mono text-[var(--muted)] mt-2">
-            Loaded &quot;{selectedTemplate.name}&quot; — variables{" "}
-            {selectedTemplate.variables.map((v) => `{{${v}}}`).join(", ")} will be filled with each recipient&apos;s
-            name/email automatically; any other variable should be edited below before sending.
-          </p>
-        )}
+        {usingTemplate && selectedTemplate && (() => {
+          const autoVars = selectedTemplate.variables.filter((v) => AUTO_FILLED_VARS.has(v));
+          const manualVars = selectedTemplate.variables.filter((v) => !AUTO_FILLED_VARS.has(v));
+          return (
+            <div className="mt-2 space-y-1">
+              {autoVars.length > 0 && (
+                <p className="text-[9px] font-mono text-[var(--muted)]">
+                  Auto-filled per recipient: {autoVars.map((v) => `{{${v}}}`).join(", ")}
+                </p>
+              )}
+              {manualVars.length > 0 && (
+                <p className="text-[9px] font-mono text-amber-400">
+                  Not auto-filled — edit these directly in the body below before sending, or every recipient gets
+                  the literal placeholder text: {manualVars.map((v) => `{{${v}}}`).join(", ")}
+                </p>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Client selector */}
