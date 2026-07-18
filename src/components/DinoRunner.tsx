@@ -7,13 +7,92 @@ const HEIGHT = 260;
 const GROUND_Y = HEIGHT - 40;
 const GRAVITY = 0.9;
 const JUMP_VELOCITY = -14;
-const DINO_SIZE = 32;
+const DINO_SIZE = 44;
 const DINO_X = 60;
 
 interface Obstacle {
   x: number;
   width: number;
   height: number;
+}
+
+// Pixel-block silhouette of a T-Rex on a 16x16 grid, "1" = filled. Two
+// running frames (legs alternate) plus a tucked-legs jump frame -- drawn
+// as blocks instead of a plain fillRect square, which read as a dino
+// only in name, not shape.
+const DINO_RUN_A = [
+  "................",
+  "..........####..",
+  ".........######.",
+  ".........######.",
+  "............##..",
+  "..###########...",
+  ".#############..",
+  ".#############..",
+  "##############..",
+  "##############..",
+  "##############..",
+  "..###...####....",
+  "..###....##.....",
+  "..##.....##.....",
+  "................",
+  "................",
+];
+const DINO_RUN_B = [
+  "................",
+  "..........####..",
+  ".........######.",
+  ".........######.",
+  "............##..",
+  "..###########...",
+  ".#############..",
+  ".#############..",
+  "##############..",
+  "##############..",
+  "##############..",
+  ".####...###.....",
+  "..##....###.....",
+  "..##.....##.....",
+  "................",
+  "................",
+];
+const DINO_JUMP = [
+  "................",
+  "..........####..",
+  ".........######.",
+  ".........######.",
+  "............##..",
+  "..###########...",
+  ".#############..",
+  ".#############..",
+  "##############..",
+  "##############..",
+  "##############..",
+  "..####..####....",
+  "................",
+  "................",
+  "................",
+  "................",
+];
+const DINO_EYE = { row: 2, col: 12 };
+
+function drawDino(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, frameToggle: boolean, jumping: boolean) {
+  const grid = jumping ? DINO_JUMP : frameToggle ? DINO_RUN_A : DINO_RUN_B;
+  const unit = size / 16;
+  ctx.fillStyle = "#7c4dff";
+  ctx.shadowColor = "rgba(124,77,255,0.6)";
+  ctx.shadowBlur = 10;
+  for (let row = 0; row < grid.length; row++) {
+    const line = grid[row];
+    for (let col = 0; col < line.length; col++) {
+      if (line[col] === "#") {
+        ctx.fillRect(x + col * unit, y + row * unit, unit + 0.5, unit + 0.5);
+      }
+    }
+  }
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#0a0018";
+  ctx.fillRect(x + DINO_EYE.col * unit, y + DINO_EYE.row * unit, unit, unit);
 }
 
 /**
@@ -129,11 +208,7 @@ export function DinoRunner() {
       ctx.stroke();
 
       // Dino
-      ctx.fillStyle = "#7c4dff";
-      ctx.shadowColor = "rgba(124,77,255,0.6)";
-      ctx.shadowBlur = 12;
-      ctx.fillRect(DINO_X, dinoY.current, DINO_SIZE, DINO_SIZE);
-      ctx.shadowBlur = 0;
+      drawDino(ctx, DINO_X, dinoY.current, DINO_SIZE, Math.floor(frame.current / 8) % 2 === 0, isJumping.current);
 
       // Obstacles
       ctx.fillStyle = "#c9a8ff";
