@@ -76,6 +76,17 @@ const DINO_JUMP = [
 ];
 const DINO_EYE = { row: 2, col: 12 };
 
+// The sprite's filled pixels only occupy rows 1-13 / cols 0-14 of its
+// 16x16 grid -- there's empty margin on every side (most of all below
+// the legs and past the tail). Using the full 44x44 box for collision
+// made the dino "die" while it still had a visible gap from the
+// obstacle, which read as getting stuck on nothing. Inset the hitbox to
+// roughly match the visible silhouette instead.
+const HITBOX_INSET_TOP = 1;
+const HITBOX_INSET_BOTTOM = 2;
+const HITBOX_INSET_LEFT = 0.5;
+const HITBOX_INSET_RIGHT = 1.5;
+
 function drawDino(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, frameToggle: boolean, jumping: boolean) {
   const grid = jumping ? DINO_JUMP : frameToggle ? DINO_RUN_A : DINO_RUN_B;
   const unit = size / 16;
@@ -182,7 +193,13 @@ export function DinoRunner() {
         }
         obstacles.current = obstacles.current.filter((ob) => ob.x + ob.width > -10);
 
-        const dinoBox = { x: DINO_X, y: dinoY.current, w: DINO_SIZE, h: DINO_SIZE };
+        const unit = DINO_SIZE / 16;
+        const dinoBox = {
+          x: DINO_X + HITBOX_INSET_LEFT * unit,
+          y: dinoY.current + HITBOX_INSET_TOP * unit,
+          w: DINO_SIZE - (HITBOX_INSET_LEFT + HITBOX_INSET_RIGHT) * unit,
+          h: DINO_SIZE - (HITBOX_INSET_TOP + HITBOX_INSET_BOTTOM) * unit,
+        };
         for (const ob of obstacles.current) {
           const obY = GROUND_Y - ob.height;
           const hit =
