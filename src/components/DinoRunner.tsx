@@ -1,0 +1,190 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const WIDTH = 800;
+const HEIGHT = 260;
+const GROUND_Y = HEIGHT - 40;
+const GRAVITY = 0.9;
+const JUMP_VELOCITY = -14;
+const DINO_SIZE = 32;
+const DINO_X = 60;
+
+interface Obstacle {
+  x: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * A dinosaur runner drawn entirely on canvas -- the Chrome offline-game
+ * pattern, recolored to the site's own brand purple instead of the
+ * grayscale original. Space / ArrowUp / click / tap all jump, matching
+ * keyboard, mouse, and touch the same way the reference component does.
+ */
+export function DinoRunner() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState(0);
+  const [gameOver, setGameOver] = useState(false);
+
+  // Mutable game state lives in refs so the render loop doesn't fight
+  // React's render cycle -- only score/gameOver need to trigger re-renders.
+  const dinoY = useRef(GROUND_Y - DINO_SIZE);
+  const velocity = useRef(0);
+  const isJumping = useRef(false);
+  const obstacles = useRef<Obstacle[]>([]);
+  const speed = useRef(6);
+  const frame = useRef(0);
+  const runningRef = useRef(true);
+  const scoreRef = useRef(0);
+
+  const reset = () => {
+    dinoY.current = GROUND_Y - DINO_SIZE;
+    velocity.current = 0;
+    isJumping.current = false;
+    obstacles.current = [];
+    speed.current = 6;
+    frame.current = 0;
+    scoreRef.current = 0;
+    runningRef.current = true;
+    setScore(0);
+    setGameOver(false);
+  };
+
+  const jump = () => {
+    if (!runningRef.current) {
+      reset();
+      return;
+    }
+    if (!isJumping.current) {
+      isJumping.current = true;
+      velocity.current = JUMP_VELOCITY;
+    }
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let raf: number;
+
+    const step = () => {
+      frame.current++;
+
+      if (runningRef.current) {
+        // Physics
+        velocity.current += GRAVITY;
+        dinoY.current += velocity.current;
+        if (dinoY.current > GROUND_Y - DINO_SIZE) {
+          dinoY.current = GROUND_Y - DINO_SIZE;
+          velocity.current = 0;
+          isJumping.current = false;
+        }
+
+        // Spawn obstacles
+        if (frame.current % Math.max(50, 90 - Math.floor(speed.current * 3)) === 0) {
+          const h = 24 + Math.random() * 20;
+          obstacles.current.push({ x: WIDTH + 20, width: 16 + Math.random() * 10, height: h });
+        }
+
+        // Move + collide
+        for (const ob of obstacles.current) {
+          ob.x -= speed.current;
+        }
+        obstacles.current = obstacles.current.filter((ob) => ob.x + ob.width > -10);
+
+        const dinoBox = { x: DINO_X, y: dinoY.current, w: DINO_SIZE, h: DINO_SIZE };
+        for (const ob of obstacles.current) {
+          const obY = GROUND_Y - ob.height;
+          const hit =
+            dinoBox.x < ob.x + ob.width &&
+            dinoBox.x + dinoBox.w > ob.x &&
+            dinoBox.y < obY + ob.height &&
+            dinoBox.y + dinoBox.h > obY;
+          if (hit) {
+            runningRef.current = false;
+            setGameOver(true);
+            setBest((b) => Math.max(b, scoreRef.current));
+          }
+        }
+
+        if (frame.current % 6 === 0) {
+          scoreRef.current += 1;
+          setScore(scoreRef.current);
+          speed.current = Math.min(14, 6 + scoreRef.current / 80);
+        }
+      }
+
+      // Draw
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+      // Ground
+      ctx.strokeStyle = "rgba(255,255,255,0.15)";
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(WIDTH, GROUND_Y);
+      ctx.stroke();
+
+      // Dino
+      ctx.fillStyle = "#7c4dff";
+      ctx.shadowColor = "rgba(124,77,255,0.6)";
+      ctx.shadowBlur = 12;
+      ctx.fillRect(DINO_X, dinoY.current, DINO_SIZE, DINO_SIZE);
+      ctx.shadowBlur = 0;
+
+      // Obstacles
+      ctx.fillStyle = "#c9a8ff";
+      for (const ob of obstacles.current) {
+        ctx.fillRect(ob.x, GROUND_Y - ob.height, ob.width, ob.height);
+      }
+
+      if (!runningRef.current) {
+        ctx.fillStyle = "rgba(0,0,0,0.4)";
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      }
+
+      raf = requestAnimationFrame(step);
+    };
+
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        jump();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="w-full">
+      <canvas
+        ref={canvasRef}
+        width={WIDTH}
+        height={HEIGHT}
+        onClick={jump}
+        onTouchStart={(e) => {
+          e.preventDefault();
+          jump();
+        }}
+        className="block w-full cursor-pointer rounded-lg border border-white/10"
+        style={{ height: "auto" }}
+      />
+      <div className="mt-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">
+        <span>{gameOver ? "Game over — click to retry" : "Space · ↑ · Click · Tap — to jump"}</span>
+        <span>
+          Score {score}
+          {best > 0 && ` · Best ${best}`}
+        </span>
+      </div>
+    </div>
+  );
+}
