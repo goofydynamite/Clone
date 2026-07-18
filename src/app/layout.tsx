@@ -21,9 +21,9 @@ const cormorantGaramond = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "Agenciy – Modern Template for Creative Agencies",
+  title: "Elif Studio — Web & Design",
   description:
-    "Agenciy – Framer template offers a modern, polished design with dedicated sections for services, portfolio, team, and blog. Built for creative agencies and professionals, it emphasizes clean layouts, dynamic visuals, and smooth interactions.",
+    "Elif Studio is a web design and development studio building brand identities, websites, and digital products with clean, modern craftsmanship.",
   icons: {
     icon: "/seo/favicon.svg",
     apple: "/seo/apple-touch-icon.png",
