@@ -1,27 +1,34 @@
 import Link from "next/link";
 import { ArrowRight, Menu } from "lucide-react";
 
+import { MetaballText } from "@/components/MetaballText";
+
 interface NavLink {
   label: string;
   href: string;
 }
 
+// All content lives as sections on this single page -- there are no
+// separate /about, /projects, /contact routes, so each link points at its
+// matching in-page section instead of a 404. "Blog" has no matching
+// section anywhere on the page yet, so it's left pointing at its own route
+// until a blog section/page exists.
 const NAV_LINKS: NavLink[] = [
   { label: "Services", href: "#service" },
-  { label: "About", href: "/about" },
-  { label: "Projects", href: "/projects" },
+  { label: "About", href: "#about" },
+  { label: "Projects", href: "#projects" },
   { label: "Blog", href: "/blogs" },
-  { label: "Contact", href: "/contact" },
+  { label: "Contact", href: "#final-cta" },
 ];
 
 const NAV_LINK_CLASSES =
-  "text-sm font-normal text-brand transition-colors duration-200 hover:text-foreground";
+  "text-sm font-normal text-white transition-colors duration-200 hover:text-brand";
 
 export function Nav() {
   return (
     <header className="flex w-full items-center justify-between bg-transparent px-[72px] pt-10 pb-0">
       {/* TODO: swap for the real Elif Studio logomark once the asset file is provided */}
-      <Link href="/" className="text-lg font-bold leading-none tracking-tight text-brand">
+      <Link href="/" className="text-lg font-bold leading-none tracking-tight text-white">
         Elif Studio<span className="text-brand">.</span>
       </Link>
 
@@ -29,11 +36,19 @@ export function Nav() {
         {NAV_LINKS.map((link) =>
           link.href.startsWith("#") ? (
             <a key={link.label} href={link.href} className={NAV_LINK_CLASSES}>
-              {link.label}
+              <MetaballText
+                text={link.label}
+                initialColor="var(--foreground)"
+                hoverColor="var(--color-brand)"
+              />
             </a>
           ) : (
             <Link key={link.label} href={link.href} className={NAV_LINK_CLASSES}>
-              {link.label}
+              <MetaballText
+                text={link.label}
+                initialColor="var(--foreground)"
+                hoverColor="var(--color-brand)"
+              />
             </Link>
           )
         )}

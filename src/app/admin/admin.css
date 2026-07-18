@@ -276,6 +276,46 @@
   line-height: 1;
 }
 
+/* Login page recessed light bar -- a breathing brightness pulse so the lit
+   bar reads as a real light source instead of a static line, plus a
+   traveling shimmer sweep along its length. */
+@keyframes lamp-pulse {
+  0%,
+  100% {
+    filter: brightness(1) saturate(1);
+  }
+  50% {
+    filter: brightness(1.35) saturate(1.15);
+  }
+}
+
+.lamp-bar-on {
+  animation: lamp-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes lamp-shimmer {
+  0% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(230%);
+  }
+}
+
+.lamp-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.lamp-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+  animation: lamp-shimmer 2.4s ease-in-out infinite;
+}
+
 .admin-shell .btn-danger:hover {
   background: rgba(239, 68, 68, 0.06);
 }

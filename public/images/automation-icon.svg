@@ -1,0 +1,47 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gearGradient" x1="60" y1="30" x2="140" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B497FF"/>
+      <stop offset="45%" stop-color="#7C4DFF"/>
+      <stop offset="100%" stop-color="#4B2AB8"/>
+    </linearGradient>
+    <linearGradient id="gearHighlight" x1="80" y1="40" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E4D9FF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#E4D9FF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="platform" x1="30" y1="0" x2="170" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#000000" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="100" cy="95" r="70" fill="url(#glow)"/>
+
+  <ellipse cx="100" cy="172" rx="55" ry="8" fill="url(#platform)"/>
+
+  <g>
+    <path
+      d="M100 40
+         L112 44 L120 34 L130 42 L126 54
+         L138 60 L138 74 L150 80
+         L150 94 L138 100
+         L138 114 L126 120 L130 132 L120 140 L112 130
+         L100 134 L88 130 L80 140 L70 132 L74 120
+         L62 114 L62 100 L50 94
+         L50 80 L62 74 L62 60 L74 54 L70 42 L80 34 L88 44 Z"
+      fill="url(#gearGradient)"
+    />
+    <path
+      d="M100 40 L112 44 L120 34 L130 42 L126 54 L138 60 L138 74 L150 80 L150 94 L100 94 Z"
+      fill="url(#gearHighlight)"
+    />
+    <circle cx="100" cy="87" r="28" fill="#0B0614"/>
+    <circle cx="100" cy="87" r="20" fill="url(#gearGradient)"/>
+    <circle cx="100" cy="87" r="20" fill="url(#gearHighlight)" opacity="0.6"/>
+  </g>
+</svg>

@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
-interface RevealProps {
+interface RevealProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   delayMs?: number;
   className?: string;
 }
 
-export function Reveal({ children, delayMs = 0, className }: RevealProps) {
+export function Reveal({ children, delayMs = 0, className, ...rest }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -40,6 +40,7 @@ export function Reveal({ children, delayMs = 0, className }: RevealProps) {
         transform: visible ? "translateY(0px)" : "translateY(24px)",
         transition: `opacity 700ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms, transform 700ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms`,
       }}
+      {...rest}
     >
       {children}
     </div>

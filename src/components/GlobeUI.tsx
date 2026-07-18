@@ -40,12 +40,16 @@ export default function GlobeUI({ className = "" }: { className?: string }) {
     const root = new THREE.Group();
     scene.add(root);
 
-    const ambient = new THREE.HemisphereLight(0xffd39b, 0x050200, 0.72);
+    // Purple-toned rig -- the original warm amber lights (ffd39b/ffc373/ff8a36)
+    // shifted the shaded highlights on the violet dots toward cool blue
+    // tones, so the rendered globe read as blue/indigo instead of matching
+    // the site's brand purple.
+    const ambient = new THREE.HemisphereLight(0xc9a8ff, 0x0a0014, 0.72);
     scene.add(ambient);
-    const directional = new THREE.DirectionalLight(0xffc373, 1.5);
+    const directional = new THREE.DirectionalLight(0xb794ff, 1.5);
     directional.position.set(5, 3, 5);
     scene.add(directional);
-    const fillLight = new THREE.DirectionalLight(0xff8a36, 0.45);
+    const fillLight = new THREE.DirectionalLight(0x9d4eff, 0.45);
     fillLight.position.set(-5, -2, -3);
     scene.add(fillLight);
 
@@ -59,8 +63,12 @@ export default function GlobeUI({ className = "" }: { className?: string }) {
     const COLOR_SETTINGS = {
       bg0: "#000000",
       globeCore: "#000000",
-      hex: "#7c3aed",
-      hexSecondary: "#0075ff",
+      // #7c4dff (the site's brand purple) has more blue than red in it --
+      // under the sphere's dim, mostly-shaded lighting that dimness reads
+      // as blue rather than purple (dim saturated blue-violet tones toward
+      // blue perceptually). A redder-leaning purple stays visibly purple
+      // even in the dark parts of the shading.
+      hex: "#9333ea",
     };
 
     const HEX_SETTINGS = { density: 55, color: COLOR_SETTINGS.hex, opacity: 1 };

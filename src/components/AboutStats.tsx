@@ -6,9 +6,9 @@ interface Stat {
 }
 
 const stats: Stat[] = [
-  { label: "Projects Launched", value: "140+" },
-  { label: "Years Of Experience", value: "10+" },
-  { label: "Happy Clients", value: "50+" },
+  { label: "Projects Launched", value: "7" },
+  { label: "Years Of Experience", value: "1+" },
+  { label: "Happy Clients", value: "10" },
 ];
 
 export function AboutStats() {
