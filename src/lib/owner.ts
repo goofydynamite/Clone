@@ -36,3 +36,16 @@ export async function requireAdminOwnerId(): Promise<string> {
   if (!result) throw new Error("Unauthorized");
   return result.ownerId;
 }
+
+/**
+ * Get the single studio admin's ID for public-facing routes (e.g. the
+ * contact form) that need an owner_id to scope the row to but have no
+ * logged-in user to derive it from. This app is single-tenant in practice
+ * -- one admin owns everything -- so "the first admin profile" is the
+ * correct owner for anything a site visitor submits.
+ */
+export async function getPrimaryOwnerId(): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("profiles").select("id").eq("role", "admin").limit(1).single();
+  return data?.id || null;
+}

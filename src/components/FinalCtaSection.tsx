@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef } from "react";
+import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -191,9 +192,9 @@ export function FinalCtaSection() {
         </div>
 
         <div ref={ctaRowRef} className="flex flex-wrap items-center gap-6">
-          <a
+          <Link
             ref={bookBtnRef}
-            href="#contact"
+            href="/contact"
             onMouseEnter={handleBookEnter}
             onMouseLeave={handleBookLeave}
             className="inline-flex items-center gap-2 rounded-full bg-brand px-7 py-4 text-sm font-medium text-white transition-transform duration-300 hover:-translate-y-0.5"
@@ -202,7 +203,7 @@ export function FinalCtaSection() {
             <span ref={bookArrowRef} className="inline-flex">
               <ArrowRight className="size-4" aria-hidden="true" />
             </span>
-          </a>
+          </Link>
           <a
             href="#services"
             className="inline-flex items-center gap-2 text-sm font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"

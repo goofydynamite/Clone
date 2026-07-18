@@ -336,3 +336,27 @@
   transform: scale(var(--metaball-hover-scale, 1.3));
   color: var(--metaball-hover-color, var(--color-brand));
 }
+
+/* Contact/project-intake form fields -- dark glass inputs matching the
+   rest of the marketing site's brand-purple accent instead of default
+   browser chrome. */
+.contact-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+  color: #eeeeee;
+  font-size: 14px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.contact-input::placeholder {
+  color: rgba(153, 153, 153, 0.7);
+}
+
+.contact-input:focus {
+  outline: none;
+  border-color: var(--brand-purple);
+  background: rgba(124, 77, 255, 0.06);
+}
