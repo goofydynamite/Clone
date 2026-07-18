@@ -7,7 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { Nav } from "@/components/Nav";
-import { EyeFollowButton } from "@/components/EyeFollowButton";
+import { ShaderButton } from "@/components/ShaderButton";
 
 interface ServiceOption {
   letter: string;
@@ -421,7 +421,7 @@ export default function ContactPage() {
 
                   <div className="flex w-full flex-col items-start gap-2">
                     <span className="text-sm text-foreground">Ready when you are</span>
-                    <EyeFollowButton
+                    <ShaderButton
                       type="submit"
                       disabled={submitting}
                       label={submitting ? "Sending…" : "Submit"}
