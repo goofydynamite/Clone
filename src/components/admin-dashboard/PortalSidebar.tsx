@@ -100,11 +100,11 @@ function NavLink({ item, pathname, Icon }: { item: NavItem; pathname: string; Ic
         href={item.href}
         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-200 group ${
           active
-            ? "bg-gradient-to-r from-[var(--accent)]/15 to-transparent text-[var(--fg)] border border-[var(--accent)]/20"
+            ? "bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)] text-white shadow-[0_4px_18px_rgba(0,117,255,0.35)] border border-transparent"
             : "text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-alt)] border border-transparent"
         }`}
       >
-        <Icon size={18} className={active ? "text-[var(--accent)]" : "text-[var(--muted)]"} />
+        <Icon size={18} className={active ? "text-white" : "text-[var(--muted)]"} />
         <span className="flex-1">{item.label}</span>
         {item.badge !== undefined && item.badge > 0 && (
           <span className="text-[9px] font-mono bg-[var(--accent)] text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">

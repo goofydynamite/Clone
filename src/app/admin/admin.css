@@ -3,26 +3,30 @@
    from the original elif-studio-backup Portal Design System. */
 
 .admin-shell {
-  --bg: #030509;
-  --bg-alt: #0a0a0a;
+  /* Vision UI-style navy base instead of near-black -- gives the glass
+     cards something bluish to actually show through, which flat black
+     didn't. */
+  --bg: #060b28;
+  --bg-alt: #0c1442;
   --fg: #ffffff;
-  --muted: #888888;
-  --line: rgba(255, 255, 255, 0.1);
+  --muted: #8f9bba;
+  --line: rgba(255, 255, 255, 0.09);
   --accent: #0075ff;
   --accent-2: #2cd9ff;
   --accent-soft: rgba(0, 117, 255, 0.12);
   --accent-glow: rgba(0, 117, 255, 0.18);
-  --glass-grad: linear-gradient(127deg, rgba(6, 15, 40, 0.75) 19%, rgba(4, 12, 35, 0.55) 77%);
+  --glass-grad: linear-gradient(127deg, rgba(19, 30, 77, 0.7) 19%, rgba(10, 17, 51, 0.55) 77%);
 
   position: relative;
-  background: var(--bg);
+  background: linear-gradient(180deg, #0a1130 0%, #060b28 40%, #05081d 100%);
   color: var(--fg);
   min-height: 100vh;
   isolation: isolate;
 }
 
-/* Ambient blue glow blobs — the "something behind" that the glass
-   surfaces below blur against. Fixed so they don't scroll with content. */
+/* Ambient glow -- a diagonal light sweep across the top plus soft radial
+   blobs, echoing the Vision UI reference's glowing top edge instead of
+   flat corner blobs alone. */
 .admin-shell::before {
   content: "";
   position: fixed;
@@ -30,9 +34,13 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(560px circle at 8% 0%, rgba(0, 117, 255, 0.18), transparent 60%),
-    radial-gradient(480px circle at 100% 20%, rgba(44, 217, 255, 0.12), transparent 60%),
+    linear-gradient(100deg, transparent 20%, rgba(0, 117, 255, 0.16) 45%, rgba(44, 217, 255, 0.12) 55%, transparent 80%),
+    radial-gradient(560px circle at 8% 0%, rgba(0, 117, 255, 0.22), transparent 60%),
+    radial-gradient(480px circle at 100% 15%, rgba(44, 217, 255, 0.16), transparent 60%),
     radial-gradient(600px circle at 50% 100%, rgba(0, 117, 255, 0.1), transparent 60%);
+  background-repeat: no-repeat;
+  background-size: 100% 260px, auto, auto, auto;
+  background-position: top, top left, top right, bottom;
 }
 
 .admin-shell .glass-card {
@@ -40,13 +48,15 @@
   -webkit-backdrop-filter: blur(40px);
   backdrop-filter: blur(40px);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 20px 27px 0 rgba(0, 0, 0, 0.2);
+  border-radius: 20px;
+  box-shadow:
+    0 20px 27px 0 rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
   transition: border-color 0.25s;
 }
 
 .admin-shell .glass-card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .admin-shell .glass-input {
