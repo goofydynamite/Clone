@@ -79,9 +79,17 @@ const DINO_EYE = { row: 2, col: 12 };
 function drawDino(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, frameToggle: boolean, jumping: boolean) {
   const grid = jumping ? DINO_JUMP : frameToggle ? DINO_RUN_A : DINO_RUN_B;
   const unit = size / 16;
+
+  // The glow is drawn once, as a single soft rect behind the sprite --
+  // NOT via ctx.shadowBlur on every individual pixel-block fillRect.
+  // Canvas 2D re-runs the shadow's blur pass per draw call, and this grid
+  // does ~190 of them a frame; at shadowBlur > 0 that was expensive
+  // enough to tank the framerate, which made jumping feel unresponsive
+  // even though the input itself was registering fine.
+  ctx.fillStyle = "rgba(124,77,255,0.35)";
+  ctx.fillRect(x - 3, y - 3, size + 6, size + 6);
+
   ctx.fillStyle = "#7c4dff";
-  ctx.shadowColor = "rgba(124,77,255,0.6)";
-  ctx.shadowBlur = 10;
   for (let row = 0; row < grid.length; row++) {
     const line = grid[row];
     for (let col = 0; col < line.length; col++) {
@@ -90,7 +98,6 @@ function drawDino(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
       }
     }
   }
-  ctx.shadowBlur = 0;
   ctx.fillStyle = "#0a0018";
   ctx.fillRect(x + DINO_EYE.col * unit, y + DINO_EYE.row * unit, unit, unit);
 }
