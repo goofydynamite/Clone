@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { Nav } from "@/components/Nav";
+import { EyeFollowButton } from "@/components/EyeFollowButton";
 
 interface ServiceOption {
   letter: string;
@@ -418,14 +419,14 @@ export default function ContactPage() {
                     </div>
                   </FormField>
 
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="group relative flex min-h-[140px] w-full flex-col items-start justify-end overflow-hidden rounded-2xl bg-brand p-6 text-left text-white transition-transform duration-300 hover:-translate-y-1 disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    <ArrowUpRight className="absolute right-6 top-6 size-5 -translate-x-1.5 translate-y-1.5 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100" />
-                    <span className="text-3xl font-bold">{submitting ? "Sending…" : "Submit"}</span>
-                  </button>
+                  <div className="flex min-h-[140px] w-full flex-col items-start justify-between rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+                    <span className="text-sm text-muted-foreground">Ready when you are</span>
+                    <EyeFollowButton
+                      type="submit"
+                      disabled={submitting}
+                      label={submitting ? "Sending…" : "Submit"}
+                    />
+                  </div>
                 </div>
               </div>
 
